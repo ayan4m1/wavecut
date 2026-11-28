@@ -106,7 +106,7 @@ export default function Viewer({
   }, [isPlaying, getAnalyzer, onFrame, ref, bgColor, fgColor]);
 
   return (
-    <Col className="wc-editor d-flex align-items-center" md={10} xs={8}>
+    <Col className="wc-editor d-flex align-items-center" xs={9}>
       <div className="w-100 p-2">
         <div id="wc-editor-waveform"></div>
         <Row>
