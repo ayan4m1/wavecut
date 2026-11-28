@@ -4,6 +4,7 @@
     "declaration": true,
     "erasableSyntaxOnly": true,
     "esModuleInterop": true,
+    "lib": ["esnext"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "rewriteRelativeImportExtensions": true,
