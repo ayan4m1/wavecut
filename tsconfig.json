@@ -5,9 +5,7 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "rootDir": ".",
-
     "jsx": "react-jsx"
   },
-
-  "include": ["src/", ".storybook/"]
+  "include": ["src/"]
 }

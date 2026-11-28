@@ -31,11 +31,13 @@ export default defineConfig(
     }
   },
   {
-    files: ['webpack.config.*', '.storybook/*.ts'],
+    files: ['webpack.config.*', 'eslint.config.ts'],
     languageOptions: {
-      globals: globals.node
+      globals: globals.node,
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname
+      }
     }
   },
-
   prettierPlugin
 );
