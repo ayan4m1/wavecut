@@ -1,13 +1,17 @@
-FROM node:lts AS build
+FROM node:lts-alpine AS build
 
 WORKDIR /app
 
+RUN npm install -g corepack && corepack enable
+
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY proxy/package.json proxy/
+
+RUN yarn workspaces focus wavecut
+
 COPY . .
 
-RUN npm install -g -y corepack && \
-    corepack enable && \
-    yarn install --immutable && \
-    yarn build
+RUN yarn build
 
 FROM nginx:stable-alpine
 

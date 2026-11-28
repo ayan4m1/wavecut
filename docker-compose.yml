@@ -7,7 +7,9 @@ services:
       - proxy
     restart: unless-stopped
   proxy:
-    build: ./proxy
+    build:
+      context: .
+      dockerfile: proxy/Dockerfile
     environment:
       - NODE_ENV=production
     expose:

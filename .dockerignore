@@ -1,0 +1,6 @@
+**/node_modules
+.yarn
+.git
+dist
+proxy/lib
+proxy/.env
