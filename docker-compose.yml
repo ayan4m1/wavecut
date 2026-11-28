@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    ports:
+      - '8080:80'
+    depends_on:
+      - proxy
+    restart: unless-stopped
+  proxy:
+    build: ./proxy
+    environment:
+      - NODE_ENV=production
+    expose:
+      - '3001'
+    restart: unless-stopped
