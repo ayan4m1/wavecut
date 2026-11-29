@@ -154,6 +154,8 @@ export default function SidePanel({
     () => setShowFgColor((prev) => !prev),
     []
   );
+  const hideBgColor = useCallback(() => setShowBgColor(false), []);
+  const hideFgColor = useCallback(() => setShowFgColor(false), []);
 
   return (
     <Col className="p-0" xs={3}>
@@ -256,14 +258,17 @@ export default function SidePanel({
                 <Form.Label>Background Color</Form.Label>
                 <div
                   className="wc-color-swatch"
-                  onClick={toggleShowBgColor}
+                  onMouseDown={toggleShowBgColor}
                   ref={bgRef}
                   style={{
                     backgroundColor: bgColor
                   }}
                 />
                 <Overlay
+                  onHide={hideBgColor}
                   placement="bottom"
+                  rootClose
+                  rootCloseEvent="mousedown"
                   show={showBgColor}
                   // eslint-disable-next-line react-hooks/refs
                   target={bgRef.current}
@@ -289,14 +294,17 @@ export default function SidePanel({
                 <Form.Label>Foreground Color</Form.Label>
                 <div
                   className="wc-color-swatch"
-                  onClick={toggleShowFgColor}
+                  onMouseDown={toggleShowFgColor}
                   ref={fgRef}
                   style={{
                     backgroundColor: fgColor
                   }}
                 />
                 <Overlay
+                  onHide={hideFgColor}
                   placement="bottom"
+                  rootClose
+                  rootCloseEvent="mousedown"
                   show={showFgColor}
                   // eslint-disable-next-line react-hooks/refs
                   target={fgRef.current}
