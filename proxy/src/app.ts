@@ -54,7 +54,7 @@ export function createApp(config: AppConfig = loadConfig()): Express {
 
   app.get(
     '/api/proxy',
-    rateLimit({ windowMs: 60_000, limit: 30 }),
+    rateLimit({ windowMs: 60_000, limit: 10 }),
     async (req, res) => {
       const abort = new AbortController();
 
