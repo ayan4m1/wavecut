@@ -9,13 +9,19 @@ export type AudioSelection = {
   end: number;
 };
 
+export enum ExportLevelStyle {
+  Bar,
+  Line
+}
+
 export type ExportStyle = {
   colors: {
     fg: string;
     bg: string;
-    text: string;
+    text?: string;
   };
-  text: {
+  levelStyle: ExportLevelStyle;
+  text?: {
     outline: boolean;
   };
 };
@@ -30,6 +36,12 @@ export enum ExportSize {
   Vertical = 'vertical',
   Horizontal = 'horizontal'
 }
+
+export type RssEpisode = {
+  url: string;
+  title: string;
+  imageUrl?: string;
+};
 
 export interface ClipPlayerOptions {
   /** Fade-in length in seconds (default 0.4) */

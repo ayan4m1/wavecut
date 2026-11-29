@@ -1,8 +1,16 @@
 import { ColorState, SketchPicker } from 'react-color';
 import { ChangeEvent, Fragment, useCallback, useRef, useState } from 'react';
-import { Button, ButtonGroup, Col, Form, Overlay } from 'react-bootstrap';
+import {
+  Button,
+  ButtonGroup,
+  Col,
+  Form,
+  InputGroup,
+  Overlay,
+  Row
+} from 'react-bootstrap';
 
-import { ExportSize } from '../types';
+import { ExportSize, RssEpisode } from '../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faDeleteLeft,
@@ -15,31 +23,40 @@ import {
 
 interface IProps {
   bgColor: string;
+  exportSize: ExportSize;
   fgColor: string;
   hasAudio: boolean;
+  isExporting: boolean;
   onAudioUpload: (audioFile: Blob) => void;
   onBgColorChange: (color: string) => void;
   onExportClick: () => void;
   onFgColorChange: (color: string) => void;
   onPlayClick: () => void;
   onResetClick: () => void;
+  onRssLoadClick: (url: string) => void;
   onSizeChange: (size: ExportSize) => void;
+  rssEpisodes?: RssEpisode[];
 }
 
 export default function SidePanel({
   bgColor,
+  exportSize,
   fgColor,
   hasAudio,
+  isExporting,
   onAudioUpload,
   onBgColorChange,
   onExportClick,
   onFgColorChange,
   onPlayClick,
   onResetClick,
-  onSizeChange
+  onRssLoadClick,
+  onSizeChange,
+  rssEpisodes
 }: IProps) {
   const bgRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<HTMLDivElement>(null);
+  const [rssUrl, setRssUrl] = useState<string>();
   const [showBgColor, setShowBgColor] = useState(false);
   const [showFgColor, setShowFgColor] = useState(false);
   const handleFileChange = useCallback(
@@ -74,6 +91,15 @@ export default function SidePanel({
     (color: ColorState) => onFgColorChange(color.hex),
     [onFgColorChange]
   );
+  const handleRssUrlChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setRssUrl(e.target.value),
+    []
+  );
+  const handleRssUrlClick = useCallback(() => {
+    if (rssUrl) {
+      onRssLoadClick(rssUrl);
+    }
+  }, [rssUrl, onRssLoadClick]);
   const toggleShowBgColor = useCallback(
     () => setShowBgColor((prev) => !prev),
     []
@@ -86,97 +112,155 @@ export default function SidePanel({
   return (
     <Col className="p-0" xs={3}>
       <Form className="wc-side-panel ms-2 ps-2 pt-2">
-        <Form.Group>
+        <Form.Group className="mb-2" style={{ width: '95%' }}>
+          <Form.Label>Enter an RSS feed URL</Form.Label>
+          <InputGroup>
+            <Form.Control onChange={handleRssUrlChange} type="text" />
+            <Button onClick={handleRssUrlClick} variant="outline-success">
+              Load
+            </Button>
+          </InputGroup>
+        </Form.Group>
+        {Boolean(rssEpisodes?.length) && (
+          <Form.Group>
+            <Form.Label>Select Episode</Form.Label>
+            <Form.Select>
+              {rssEpisodes?.map((episode) => (
+                <select key={episode.url} value={episode.url}>
+                  {episode.title}
+                </select>
+              ))}
+            </Form.Select>
+          </Form.Group>
+        )}
+        <Form.Group className="mb-2" style={{ width: '95%' }}>
           <Form.Label>Pick an audio file</Form.Label>
-          <Form.Control
-            onChange={handleFileChange}
-            style={{ width: '95%' }}
-            type="file"
-          />
+          <Form.Control onChange={handleFileChange} type="file" />
         </Form.Group>
         <Fragment>
           <Form.Label>Video Size</Form.Label>
-          <Form.Group>
+          <Form.Group className="mb-2">
             <ButtonGroup>
-              <Button onClick={() => onSizeChange(ExportSize.Square)}>
+              <Button
+                onClick={() => onSizeChange(ExportSize.Square)}
+                variant={
+                  exportSize === ExportSize.Square
+                    ? 'primary'
+                    : 'outline-primary'
+                }
+              >
                 <FontAwesomeIcon icon={faSquare} /> Square
               </Button>
-              <Button onClick={() => onSizeChange(ExportSize.Horizontal)}>
+              <Button
+                onClick={() => onSizeChange(ExportSize.Horizontal)}
+                variant={
+                  exportSize === ExportSize.Horizontal
+                    ? 'primary'
+                    : 'outline-primary'
+                }
+              >
                 <FontAwesomeIcon icon={faGripHorizontal} /> Wide
               </Button>
-              <Button onClick={() => onSizeChange(ExportSize.Vertical)}>
+              <Button
+                onClick={() => onSizeChange(ExportSize.Vertical)}
+                variant={
+                  exportSize === ExportSize.Vertical
+                    ? 'primary'
+                    : 'outline-primary'
+                }
+              >
                 <FontAwesomeIcon icon={faGripVertical} /> Tall
               </Button>
             </ButtonGroup>
           </Form.Group>
-          <Form.Group>
-            <Form.Label>Background Color</Form.Label>
-            <div
-              className="wc-color-swatch"
-              onClick={toggleShowBgColor}
-              ref={bgRef}
-              style={{ backgroundColor: bgColor }}
-            />
-            <Overlay
-              placement="bottom"
-              show={showBgColor}
-              // eslint-disable-next-line react-hooks/refs
-              target={bgRef.current}
-            >
-              {({ ref, style, 'aria-labelledby': labelledBy }) => (
+          <Row>
+            <Col md={6} sm={12}>
+              <Form.Group>
+                <Form.Label>Background Color</Form.Label>
                 <div
-                  aria-labelledby={labelledBy}
-                  ref={ref}
-                  style={{ ...style, zIndex: 1000 }}
+                  className="wc-color-swatch"
+                  onClick={toggleShowBgColor}
+                  ref={bgRef}
+                  style={{
+                    backgroundColor: bgColor,
+                    margin: 'auto'
+                  }}
+                />
+                <Overlay
+                  placement="bottom"
+                  show={showBgColor}
+                  // eslint-disable-next-line react-hooks/refs
+                  target={bgRef.current}
                 >
-                  <SketchPicker
-                    color={bgColor}
-                    onChange={handleBgColorChange}
-                    presetColors={[]}
-                  />
-                </div>
-              )}
-            </Overlay>
-          </Form.Group>
-          <Form.Group>
-            <Form.Label>Foreground Color</Form.Label>
-            <div
-              className="wc-color-swatch"
-              onClick={toggleShowFgColor}
-              ref={fgRef}
-              style={{ backgroundColor: fgColor }}
-            />
-            <Overlay
-              placement="bottom"
-              show={showFgColor}
-              // eslint-disable-next-line react-hooks/refs
-              target={fgRef.current}
-            >
-              {({ ref, style, 'aria-labelledby': labelledBy }) => (
+                  {({ ref, style, 'aria-labelledby': labelledBy }) => (
+                    <div
+                      aria-labelledby={labelledBy}
+                      ref={ref}
+                      style={{ ...style, zIndex: 1000 }}
+                    >
+                      <SketchPicker
+                        color={bgColor}
+                        onChange={handleBgColorChange}
+                        presetColors={[]}
+                      />
+                    </div>
+                  )}
+                </Overlay>
+              </Form.Group>
+            </Col>
+            <Col md={6} sm={12}>
+              <Form.Group className="text-end pe-2">
+                <Form.Label>Foreground Color</Form.Label>
                 <div
-                  aria-labelledby={labelledBy}
-                  ref={ref}
-                  style={{ ...style, zIndex: 1000 }}
+                  className="wc-color-swatch"
+                  onClick={toggleShowFgColor}
+                  ref={fgRef}
+                  style={{
+                    backgroundColor: fgColor,
+                    margin: 'auto'
+                  }}
+                />
+                <Overlay
+                  placement="bottom"
+                  show={showFgColor}
+                  // eslint-disable-next-line react-hooks/refs
+                  target={fgRef.current}
                 >
-                  <SketchPicker
-                    color={fgColor}
-                    onChange={handleFgColorChange}
-                    presetColors={[]}
-                  />
-                </div>
-              )}
-            </Overlay>
-          </Form.Group>
+                  {({ ref, style, 'aria-labelledby': labelledBy }) => (
+                    <div
+                      aria-labelledby={labelledBy}
+                      ref={ref}
+                      style={{ ...style, zIndex: 1000 }}
+                    >
+                      <SketchPicker
+                        color={fgColor}
+                        onChange={handleFgColorChange}
+                        presetColors={[]}
+                      />
+                    </div>
+                  )}
+                </Overlay>
+              </Form.Group>
+            </Col>
+          </Row>
           {hasAudio && (
             <Form.Group className="mt-2 pe-2">
               <ButtonGroup>
-                <Button onClick={onPlayClick}>
+                <Button disabled={isExporting} onClick={onPlayClick}>
                   <FontAwesomeIcon icon={faPlay} /> Play
                 </Button>
-                <Button onClick={onResetClick} variant="danger">
+                <Button
+                  disabled={isExporting}
+                  onClick={onResetClick}
+                  variant="danger"
+                >
                   <FontAwesomeIcon icon={faDeleteLeft} /> Clear
                 </Button>
-                <Button onClick={onExportClick} variant="success">
+                <Button
+                  disabled={isExporting}
+                  onClick={onExportClick}
+                  variant="success"
+                >
                   <FontAwesomeIcon icon={faUpload} /> Export
                 </Button>
               </ButtonGroup>

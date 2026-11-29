@@ -8,10 +8,16 @@ import Viewer from '../components/Viewer';
 import SidePanel from '../components/SidePanel';
 import useKeyEvents from '../hooks/useKeyEvents';
 import useWebAudio from '../hooks/useWebAudio';
-import { AudioSelection, ExportSize } from '../types';
+import {
+  AudioSelection,
+  ExportLevelStyle,
+  ExportSize,
+  ExportStyle
+} from '../types';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import { pickMimeType } from '../utils';
+import useRssFeed from '../hooks/useRssFeed';
 
 const MAX_ZOOM = 500; // px per second
 const MIN_LENGTH = 5; // seconds
@@ -23,15 +29,22 @@ export const Component = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isEncoding, setIsEncoding] = useState(false);
+  const [rssUrl, setRssUrl] = useState<string>();
   const [encodeProgress, setEncodeProgress] = useState<number>();
   const [audioFile, setAudioFile] = useState<Blob>();
   const [audioRegion, setAudioRegion] = useState<Region>();
   const [audioSelection, setAudioSelection] = useState<AudioSelection>();
   const [exportSize, setExportSize] = useState<ExportSize>(ExportSize.Square);
-  const [bgColor, setBgColor] = useState('#00000000');
-  const [fgColor, setFgColor] = useState('#ff00ff99');
+  const [exportStyle, setExportStyle] = useState<ExportStyle>({
+    colors: {
+      bg: '#00000000',
+      fg: '#ff00ff99'
+    },
+    levelStyle: ExportLevelStyle.Bar
+  });
   const [zoom, setZoom] = useState(0);
   const [minZoom, setMinZoom] = useState<number>();
+  const { episodes } = useRssFeed(rssUrl);
   const {
     playClip,
     stopClip,
@@ -156,6 +169,8 @@ export const Component = () => {
           ffmpegRef.current.deleteFile('input.webm');
           ffmpegRef.current.deleteFile('output.mp4');
         }
+
+        setIsExporting(false);
       }, 100);
     });
 
@@ -173,6 +188,21 @@ export const Component = () => {
     setAudioSelection(undefined);
     setAudioRegion(undefined);
   }, [audioRegion]);
+  const handleRssLoadClick = useCallback((url: string) => {
+    setRssUrl(url);
+  }, []);
+  const setBgColor = useCallback((color: string) => {
+    setExportStyle((prev) => ({
+      ...prev,
+      colors: { ...prev.colors, bg: color }
+    }));
+  }, []);
+  const setFgColor = useCallback((color: string) => {
+    setExportStyle((prev) => ({
+      ...prev,
+      colors: { ...prev.colors, fg: color }
+    }));
+  }, []);
   const handleZoomChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) =>
       wavesurfer.current?.zoom(Number(e.target.value)),
@@ -233,10 +263,10 @@ export const Component = () => {
       <title>Wavecut</title>
       <Viewer
         audioSelection={audioSelection}
-        bgColor={bgColor}
+        bgColor={exportStyle.colors.bg}
         encodeProgress={encodeProgress}
         exportSize={exportSize}
-        fgColor={fgColor}
+        fgColor={exportStyle.colors.fg}
         getAnalyzer={getAnalyser}
         isEncoding={isEncoding}
         isPlaying={isPlaying}
@@ -248,16 +278,20 @@ export const Component = () => {
         zoom={zoom}
       />
       <SidePanel
-        bgColor={bgColor}
-        fgColor={fgColor}
+        bgColor={exportStyle.colors.bg}
+        exportSize={exportSize}
+        fgColor={exportStyle.colors.fg}
         hasAudio={Boolean(audioRegion)}
+        isExporting={isExporting}
         onAudioUpload={handleAudioUpload}
         onBgColorChange={setBgColor}
         onExportClick={handleExportClick}
         onFgColorChange={setFgColor}
         onPlayClick={handlePlayClick}
         onResetClick={handleResetClick}
+        onRssLoadClick={handleRssLoadClick}
         onSizeChange={setExportSize}
+        rssEpisodes={episodes}
       />
     </Row>
   );
