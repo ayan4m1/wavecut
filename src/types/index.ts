@@ -50,8 +50,6 @@ export interface ClipPlayerOptions {
   fadeIn?: number;
   /** Fade-out length in seconds (default 0.4) */
   fadeOut?: number;
-  /** How long to wait after the selection stops changing before re-slicing (ms, default 150) */
-  sliceDebounceMs?: number;
 }
 
 export interface ClipPlayer {
