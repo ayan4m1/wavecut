@@ -17,7 +17,10 @@ export default defineConfig(
   reactHooksPlugin.configs.flat['recommended-latest'],
   {
     languageOptions: {
-      globals: globals.browser
+      globals: globals.browser,
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname
+      }
     },
     rules: {
       'react/jsx-uses-react': 0,
