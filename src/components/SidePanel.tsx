@@ -143,11 +143,11 @@ export default function SidePanel({
         {Boolean(rssEpisodes?.length) && (
           <Form.Group>
             <Form.Label>Select Episode</Form.Label>
-            <Form.Select>
+            <Form.Select style={{ width: '95%' }}>
               {rssEpisodes?.map((episode) => (
-                <select key={episode.url} value={episode.url}>
+                <option key={episode.url} value={episode.url}>
                   {episode.title}
-                </select>
+                </option>
               ))}
             </Form.Select>
           </Form.Group>

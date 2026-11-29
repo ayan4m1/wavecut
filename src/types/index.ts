@@ -40,7 +40,9 @@ export enum ExportSize {
 export type RssEpisode = {
   url: string;
   title: string;
+  podcastTitle?: string;
   imageUrl?: string;
+  pubDate?: Date;
 };
 
 export interface ClipPlayerOptions {
