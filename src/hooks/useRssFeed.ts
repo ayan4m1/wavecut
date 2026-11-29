@@ -30,7 +30,7 @@ export default function useRssFeed(url?: string) {
       }
 
       try {
-        const res = await fetch(url);
+        const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
 
         if (res.status !== 200) {
           throw new Error(`Got HTTP ${res.status} - ${res.statusText}`);
