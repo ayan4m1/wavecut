@@ -51,6 +51,13 @@ const config: Configuration = {
   devServer: {
     open: true,
     historyApiFallback: true,
+    proxy: [
+      {
+        context: ['/api'],
+        target: process.env.PROXY_URL ?? 'http://localhost:9050',
+        xfwd: true // send X-Forwarded-For, same as nginx
+      }
+    ],
     client: {
       overlay: {
         warnings: false
