@@ -12,7 +12,8 @@ import {
   AudioSelection,
   ExportLevelStyle,
   ExportSize,
-  ExportStyle
+  ExportStyle,
+  RssEpisode
 } from '../types';
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
@@ -27,6 +28,7 @@ export const Component = () => {
   const wavesurfer = useRef<WaveSurfer>(null);
   const ffmpegRef = useRef<FFmpeg>(new FFmpeg());
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [isFetching, setIsFetching] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isEncoding, setIsEncoding] = useState(false);
   const [rssUrl, setRssUrl] = useState<string>();
@@ -191,6 +193,23 @@ export const Component = () => {
   const handleRssLoadClick = useCallback((url: string) => {
     setRssUrl(url);
   }, []);
+  const handleRssFetchClick = useCallback(async (episode: RssEpisode) => {
+    try {
+      setIsFetching(true);
+
+      const res = await fetch(
+        `/api/proxy?url=${encodeURIComponent(episode.url)}`
+      );
+      const buffer = await res.arrayBuffer();
+      const blob = new Blob([buffer], { type: 'audio/mp3' });
+
+      setIsFetching(false);
+      wavesurfer.current?.loadBlob(blob);
+      setAudioFile(blob);
+    } catch {
+      // todo: show an error state for this
+    }
+  }, []);
   const setBgColor = useCallback(
     (color: string) =>
       setExportStyle((prev) => ({
@@ -296,6 +315,7 @@ export const Component = () => {
         fgColor={exportStyle.colors.fg}
         hasAudio={Boolean(audioRegion)}
         isExporting={isExporting}
+        isFetching={isFetching}
         onAudioUpload={handleAudioUpload}
         onBgColorChange={setBgColor}
         onExportClick={handleExportClick}
@@ -303,6 +323,7 @@ export const Component = () => {
         onLevelStyleChange={handleLevelStyleChange}
         onPlayClick={handlePlayClick}
         onResetClick={handleResetClick}
+        onRssFetchClick={handleRssFetchClick}
         onRssLoadClick={handleRssLoadClick}
         onSizeChange={setExportSize}
         rssEpisodes={episodes}

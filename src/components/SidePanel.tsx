@@ -1,5 +1,12 @@
 import { ColorState, SketchPicker } from 'react-color';
-import { ChangeEvent, Fragment, useCallback, useRef, useState } from 'react';
+import {
+  ChangeEvent,
+  Fragment,
+  useCallback,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import {
   Button,
   ButtonGroup,
@@ -24,6 +31,7 @@ import {
   faGripHorizontal,
   faGripVertical,
   faPlay,
+  faSpinner,
   faSquare,
   faUpload
 } from '@fortawesome/free-solid-svg-icons';
@@ -35,6 +43,7 @@ interface IProps {
   fgColor: string;
   hasAudio: boolean;
   isExporting: boolean;
+  isFetching: boolean;
   onAudioUpload: (audioFile: Blob) => void;
   onBgColorChange: (color: string) => void;
   onExportClick: () => void;
@@ -42,6 +51,7 @@ interface IProps {
   onLevelStyleChange: (levelStyle: ExportLevelStyle) => void;
   onPlayClick: () => void;
   onResetClick: () => void;
+  onRssFetchClick: (episode: RssEpisode) => void;
   onRssLoadClick: (url: string) => void;
   onSizeChange: (size: ExportSize) => void;
   rssEpisodes?: RssEpisode[];
@@ -54,6 +64,7 @@ export default function SidePanel({
   fgColor,
   hasAudio,
   isExporting,
+  isFetching,
   onAudioUpload,
   onBgColorChange,
   onExportClick,
@@ -61,6 +72,7 @@ export default function SidePanel({
   onLevelStyleChange,
   onPlayClick,
   onResetClick,
+  onRssFetchClick,
   onRssLoadClick,
   onSizeChange,
   rssEpisodes
@@ -68,6 +80,12 @@ export default function SidePanel({
   const bgRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<HTMLDivElement>(null);
   const [rssUrl, setRssUrl] = useState<string>();
+  const [rssEpisodeUrl, setRssEpisodeUrl] = useState<string>();
+  const rssEpisode = useMemo(
+    () =>
+      rssEpisodes?.find((ep) => ep.url === rssEpisodeUrl) ?? rssEpisodes?.[0],
+    [rssEpisodeUrl, rssEpisodes]
+  );
   const [showBgColor, setShowBgColor] = useState(false);
   const [showFgColor, setShowFgColor] = useState(false);
   const handleFileChange = useCallback(
@@ -119,6 +137,15 @@ export default function SidePanel({
       onRssLoadClick(rssUrl);
     }
   }, [rssUrl, onRssLoadClick]);
+  const handleRssFeedChange = useCallback(
+    (e: ChangeEvent<HTMLSelectElement>) => setRssEpisodeUrl(e.target.value),
+    []
+  );
+  const handleRssFetchClick = useCallback(() => {
+    if (rssEpisode) {
+      onRssFetchClick(rssEpisode);
+    }
+  }, [rssEpisode, onRssFetchClick]);
   const toggleShowBgColor = useCallback(
     () => setShowBgColor((prev) => !prev),
     []
@@ -132,24 +159,29 @@ export default function SidePanel({
     <Col className="p-0" xs={3}>
       <Form className="wc-side-panel ms-2 ps-2 pt-2">
         <Form.Group className="mb-2" style={{ width: '95%' }}>
-          <Form.Label>Enter an RSS feed URL</Form.Label>
+          <Form.Label>Enter a podcast (RSS feed) URL</Form.Label>
           <InputGroup>
             <Form.Control onChange={handleRssUrlChange} type="text" />
-            <Button onClick={handleRssUrlClick} variant="outline-success">
+            <Button disabled={isFetching} onClick={handleRssUrlClick}>
               Load
             </Button>
           </InputGroup>
         </Form.Group>
         {Boolean(rssEpisodes?.length) && (
-          <Form.Group>
+          <Form.Group className="mb-2" style={{ width: '95%' }}>
             <Form.Label>Select Episode</Form.Label>
-            <Form.Select style={{ width: '95%' }}>
-              {rssEpisodes?.map((episode) => (
-                <option key={episode.url} value={episode.url}>
-                  {episode.title}
-                </option>
-              ))}
-            </Form.Select>
+            <InputGroup>
+              <Form.Select onChange={handleRssFeedChange}>
+                {rssEpisodes?.map((episode) => (
+                  <option key={episode.url} value={episode.url}>
+                    {episode.title}
+                  </option>
+                ))}
+              </Form.Select>
+              <Button disabled={isFetching} onClick={handleRssFetchClick}>
+                {isFetching && <FontAwesomeIcon icon={faSpinner} spin />} Fetch
+              </Button>
+            </InputGroup>
           </Form.Group>
         )}
         <h5>OR</h5>
