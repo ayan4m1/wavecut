@@ -293,7 +293,6 @@ export const Component = () => {
     <Row>
       <title>Wavecut</title>
       <Viewer
-        audioSelection={audioSelection}
         bgColor={exportStyle.colors.bg}
         encodeProgress={encodeProgress}
         exportSize={exportSize}
@@ -309,11 +308,11 @@ export const Component = () => {
         zoom={zoom}
       />
       <SidePanel
+        audioSelection={audioSelection}
         bgColor={exportStyle.colors.bg}
         exportSize={exportSize}
         exportStyle={exportStyle}
         fgColor={exportStyle.colors.fg}
-        hasAudio={Boolean(audioRegion)}
         isExporting={isExporting}
         isFetching={isFetching}
         onAudioUpload={handleAudioUpload}

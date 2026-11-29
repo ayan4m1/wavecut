@@ -10,6 +10,7 @@ import {
 import {
   Button,
   ButtonGroup,
+  Card,
   Col,
   Form,
   InputGroup,
@@ -18,6 +19,7 @@ import {
 } from 'react-bootstrap';
 
 import {
+  AudioSelection,
   ExportLevelStyle,
   ExportSize,
   ExportStyle,
@@ -35,13 +37,14 @@ import {
   faSquare,
   faUpload
 } from '@fortawesome/free-solid-svg-icons';
+import { formatSeconds } from '../utils';
 
 interface IProps {
+  audioSelection?: AudioSelection;
   bgColor: string;
   exportSize: ExportSize;
   exportStyle: ExportStyle;
   fgColor: string;
-  hasAudio: boolean;
   isExporting: boolean;
   isFetching: boolean;
   onAudioUpload: (audioFile: Blob) => void;
@@ -58,11 +61,11 @@ interface IProps {
 }
 
 export default function SidePanel({
+  audioSelection,
   bgColor,
   exportSize,
   exportStyle,
   fgColor,
-  hasAudio,
   isExporting,
   isFetching,
   onAudioUpload,
@@ -252,7 +255,7 @@ export default function SidePanel({
               </Button>
             </ButtonGroup>
           </Form.Group>
-          <Row>
+          <Row className="mb-2">
             <Col md={6} sm={12}>
               <Form.Group>
                 <Form.Label>Background Color</Form.Label>
@@ -326,27 +329,39 @@ export default function SidePanel({
               </Form.Group>
             </Col>
           </Row>
-          {hasAudio && (
-            <Form.Group className="mt-2 pe-2">
-              <ButtonGroup>
-                <Button disabled={isExporting} onClick={onPlayClick}>
-                  <FontAwesomeIcon icon={faPlay} /> Play
-                </Button>
-                <Button
-                  disabled={isExporting}
-                  onClick={onResetClick}
-                  variant="danger"
-                >
-                  <FontAwesomeIcon icon={faDeleteLeft} /> Clear
-                </Button>
-                <Button
-                  disabled={isExporting}
-                  onClick={onExportClick}
-                  variant="success"
-                >
-                  <FontAwesomeIcon icon={faUpload} /> Export
-                </Button>
-              </ButtonGroup>
+          {audioSelection && (
+            <Form.Group className="pe-2">
+              <Card body>
+                <Card.Title>
+                  {Math.round(
+                    (audioSelection?.end ?? 0) - (audioSelection?.start ?? 0)
+                  )}{' '}
+                  Second Selection
+                </Card.Title>
+                <Card.Text>
+                  From {formatSeconds(audioSelection?.start ?? 0)} to{' '}
+                  {formatSeconds(audioSelection?.end ?? 0)}
+                </Card.Text>
+                <ButtonGroup>
+                  <Button disabled={isExporting} onClick={onPlayClick}>
+                    <FontAwesomeIcon icon={faPlay} /> Play
+                  </Button>
+                  <Button
+                    disabled={isExporting}
+                    onClick={onResetClick}
+                    variant="danger"
+                  >
+                    <FontAwesomeIcon icon={faDeleteLeft} /> Clear
+                  </Button>
+                  <Button
+                    disabled={isExporting}
+                    onClick={onExportClick}
+                    variant="success"
+                  >
+                    <FontAwesomeIcon icon={faUpload} /> Export
+                  </Button>
+                </ButtonGroup>
+              </Card>
             </Form.Group>
           )}
         </Fragment>

@@ -1,8 +1,8 @@
 import { ChangeEvent, RefObject, useEffect } from 'react';
-import { Card, Col, Form, ProgressBar, Row } from 'react-bootstrap';
+import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
-import { formatSeconds, VIDEO_SIZES } from '../utils';
-import { AudioSelection, ExportSize } from '../types';
+import { VIDEO_SIZES } from '../utils';
+import { ExportSize } from '../types';
 
 const BAR_GAP = 1; // px
 const BAR_COUNT = 64;
@@ -11,7 +11,6 @@ const MIN_FREQ = 40; // Hz
 const MAX_FREQ = 16000; // Hz
 
 interface IProps {
-  audioSelection?: AudioSelection;
   bgColor: string;
   encodeProgress?: number;
   exportSize: ExportSize;
@@ -28,7 +27,6 @@ interface IProps {
 }
 
 export default function Viewer({
-  audioSelection,
   bgColor,
   encodeProgress,
   exportSize,
@@ -119,20 +117,6 @@ export default function Viewer({
               step={1}
               value={zoom}
             />
-          )}
-          {Boolean(audioSelection) && (
-            <Card body>
-              <Card.Title>
-                {Math.round(
-                  (audioSelection?.end ?? 0) - (audioSelection?.start ?? 0)
-                )}{' '}
-                Second Clip
-              </Card.Title>
-              <Card.Text>
-                From {formatSeconds(audioSelection?.start ?? 0)} to{' '}
-                {formatSeconds(audioSelection?.end ?? 0)}
-              </Card.Text>
-            </Card>
           )}
           <canvas
             className="wc-editor-visualizer w-100 my-2 p-4"
