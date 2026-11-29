@@ -38,7 +38,7 @@ export const Component = () => {
   const [exportStyle, setExportStyle] = useState<ExportStyle>({
     colors: {
       bg: '#00000000',
-      fg: '#ff00ff99'
+      fg: '#ff00ff'
     },
     levelStyle: ExportLevelStyle.Bar
   });
