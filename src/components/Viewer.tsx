@@ -1,4 +1,4 @@
-import { ChangeEvent, Fragment, RefObject, useEffect } from 'react';
+import { ChangeEvent, RefObject, useEffect } from 'react';
 import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
 import { VIDEO_SIZES } from '../utils';
@@ -112,38 +112,41 @@ export default function Viewer({
 
   return (
     <Col className="wc-editor d-flex align-items-center" xs={9}>
-      <div className="w-100 p-2 text-center">
+      <div className="w-100 p-2 text-center position-relative">
         {isDecoding && (
-          <Fragment>
+          <div className="position-absolute top-50 start-50 translate-middle">
             <FontAwesomeIcon icon={faSpinner} size="4x" spin />
             <h1>Decoding audio...</h1>
-          </Fragment>
+          </div>
         )}
-        <div id="wc-editor-waveform"></div>
-        <Row>
-          {minZoom !== undefined && (
-            <div className="d-flex justify-content-center align-items-center">
-              <FontAwesomeIcon className="pe-2" icon={faMagnifyingGlass} />
-              <Form.Range
-                className="my-2"
-                max={maxZoom}
-                min={minZoom}
-                onChange={onZoomChange}
-                step={1}
-                value={zoom}
-              />
-            </div>
-          )}
-          <canvas
-            className="wc-editor-visualizer w-100 my-2 p-4"
-            height={VIDEO_SIZES[exportSize][1]}
-            ref={ref}
-            width={VIDEO_SIZES[exportSize][0]}
-          />
-          {isEncoding && (
-            <ProgressBar animated max={1} min={0} now={encodeProgress} />
-          )}
-        </Row>
+        {/* stays mounted so wavesurfer keeps its container node */}
+        <div className={isDecoding ? 'invisible' : undefined}>
+          <div id="wc-editor-waveform"></div>
+          <Row>
+            {minZoom !== undefined && (
+              <div className="d-flex justify-content-center align-items-center">
+                <FontAwesomeIcon className="pe-2" icon={faMagnifyingGlass} />
+                <Form.Range
+                  className="my-2"
+                  max={maxZoom}
+                  min={minZoom}
+                  onChange={onZoomChange}
+                  step={1}
+                  value={zoom}
+                />
+              </div>
+            )}
+            <canvas
+              className="wc-editor-visualizer w-100 my-2 p-4"
+              height={VIDEO_SIZES[exportSize][1]}
+              ref={ref}
+              width={VIDEO_SIZES[exportSize][0]}
+            />
+            {isEncoding && (
+              <ProgressBar animated max={1} min={0} now={encodeProgress} />
+            )}
+          </Row>
+        </div>
       </div>
     </Col>
   );
