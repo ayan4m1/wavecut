@@ -3,6 +3,8 @@ import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
 import { VIDEO_SIZES } from '../utils';
 import { ExportSize } from '../types';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
 
 const BAR_GAP = 1; // px
 const BAR_COUNT = 64;
@@ -109,14 +111,17 @@ export default function Viewer({
         <div id="wc-editor-waveform"></div>
         <Row>
           {minZoom !== undefined && (
-            <Form.Range
-              className="my-2"
-              max={maxZoom}
-              min={minZoom}
-              onChange={onZoomChange}
-              step={1}
-              value={zoom}
-            />
+            <div className="d-flex justify-content-center align-items-center">
+              <FontAwesomeIcon className="pe-2" icon={faMagnifyingGlass} />
+              <Form.Range
+                className="my-2"
+                max={maxZoom}
+                min={minZoom}
+                onChange={onZoomChange}
+                step={1}
+                value={zoom}
+              />
+            </div>
           )}
           <canvas
             className="wc-editor-visualizer w-100 my-2 p-4"
