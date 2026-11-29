@@ -1,5 +1,5 @@
 import cors from 'cors';
-import { process } from 'ipaddr.js';
+import ipaddr from 'ipaddr.js';
 import { Readable } from 'node:stream';
 import { lookup } from 'node:dns/promises';
 import { rateLimit } from 'express-rate-limit';
@@ -45,7 +45,7 @@ export function createApp(config: AppConfig = loadConfig()): Express {
     }
 
     const { address } = await lookup(url.hostname);
-    if (process(address).range() !== 'unicast') {
+    if (ipaddr.process(address).range() !== 'unicast') {
       throw new Error('Private address');
     }
 
