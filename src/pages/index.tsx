@@ -31,6 +31,7 @@ export const Component = () => {
   const [isFetching, setIsFetching] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isEncoding, setIsEncoding] = useState(false);
+  const [isDecoding, setIsDecoding] = useState(false);
   const [rssUrl, setRssUrl] = useState<string>();
   const [encodeProgress, setEncodeProgress] = useState<number>();
   const [audioFile, setAudioFile] = useState<Blob>();
@@ -69,8 +70,10 @@ export const Component = () => {
     });
   };
   const handleAudioUpload = useCallback(async (audioFile: Blob) => {
-    wavesurfer.current?.loadBlob(audioFile);
+    setIsDecoding(true);
     setAudioFile(audioFile);
+    await wavesurfer.current?.loadBlob(audioFile);
+    setIsDecoding(false);
   }, []);
   const handleExportClick = useCallback(async () => {
     if (isExporting) {
@@ -204,8 +207,10 @@ export const Component = () => {
       const blob = new Blob([buffer], { type: 'audio/mp3' });
 
       setIsFetching(false);
-      wavesurfer.current?.loadBlob(blob);
+      setIsDecoding(true);
       setAudioFile(blob);
+      await wavesurfer.current?.loadBlob(blob);
+      setIsDecoding(false);
     } catch {
       // todo: show an error state for this
     }
@@ -298,6 +303,7 @@ export const Component = () => {
         exportSize={exportSize}
         fgColor={exportStyle.colors.fg}
         getAnalyzer={getAnalyser}
+        isDecoding={isDecoding}
         isEncoding={isEncoding}
         isPlaying={isPlaying}
         maxZoom={MAX_ZOOM}

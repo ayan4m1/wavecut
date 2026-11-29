@@ -1,10 +1,13 @@
-import { ChangeEvent, RefObject, useEffect } from 'react';
+import { ChangeEvent, Fragment, RefObject, useEffect } from 'react';
 import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
 import { VIDEO_SIZES } from '../utils';
 import { ExportSize } from '../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons';
+import {
+  faMagnifyingGlass,
+  faSpinner
+} from '@fortawesome/free-solid-svg-icons';
 
 const BAR_GAP = 1; // px
 const BAR_COUNT = 64;
@@ -18,6 +21,7 @@ interface IProps {
   exportSize: ExportSize;
   fgColor: string;
   getAnalyzer: () => AnalyserNode;
+  isDecoding: boolean;
   isEncoding: boolean;
   isPlaying: boolean;
   maxZoom: number;
@@ -34,6 +38,7 @@ export default function Viewer({
   exportSize,
   fgColor,
   getAnalyzer,
+  isDecoding,
   isEncoding,
   isPlaying,
   maxZoom,
@@ -107,7 +112,13 @@ export default function Viewer({
 
   return (
     <Col className="wc-editor d-flex align-items-center" xs={9}>
-      <div className="w-100 p-2">
+      <div className="w-100 p-2 text-center">
+        {isDecoding && (
+          <Fragment>
+            <FontAwesomeIcon icon={faSpinner} size="4x" spin />
+            <h1>Decoding audio...</h1>
+          </Fragment>
+        )}
         <div id="wc-editor-waveform"></div>
         <Row>
           {minZoom !== undefined && (
