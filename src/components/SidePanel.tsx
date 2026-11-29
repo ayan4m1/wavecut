@@ -10,9 +10,16 @@ import {
   Row
 } from 'react-bootstrap';
 
-import { ExportSize, RssEpisode } from '../types';
+import {
+  ExportLevelStyle,
+  ExportSize,
+  ExportStyle,
+  RssEpisode
+} from '../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faChartBar,
+  faChartLine,
   faDeleteLeft,
   faGripHorizontal,
   faGripVertical,
@@ -24,6 +31,7 @@ import {
 interface IProps {
   bgColor: string;
   exportSize: ExportSize;
+  exportStyle: ExportStyle;
   fgColor: string;
   hasAudio: boolean;
   isExporting: boolean;
@@ -31,6 +39,7 @@ interface IProps {
   onBgColorChange: (color: string) => void;
   onExportClick: () => void;
   onFgColorChange: (color: string) => void;
+  onLevelStyleChange: (levelStyle: ExportLevelStyle) => void;
   onPlayClick: () => void;
   onResetClick: () => void;
   onRssLoadClick: (url: string) => void;
@@ -41,6 +50,7 @@ interface IProps {
 export default function SidePanel({
   bgColor,
   exportSize,
+  exportStyle,
   fgColor,
   hasAudio,
   isExporting,
@@ -48,6 +58,7 @@ export default function SidePanel({
   onBgColorChange,
   onExportClick,
   onFgColorChange,
+  onLevelStyleChange,
   onPlayClick,
   onResetClick,
   onRssLoadClick,
@@ -91,6 +102,14 @@ export default function SidePanel({
     (color: ColorState) => onFgColorChange(color.hex),
     [onFgColorChange]
   );
+  const handleBarStyleClick = useCallback(
+    () => onLevelStyleChange(ExportLevelStyle.Bar),
+    [onLevelStyleChange]
+  );
+  const handleLineStyleClick = useCallback(
+    () => onLevelStyleChange(ExportLevelStyle.Line),
+    [onLevelStyleChange]
+  );
   const handleRssUrlChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => setRssUrl(e.target.value),
     []
@@ -133,6 +152,7 @@ export default function SidePanel({
             </Form.Select>
           </Form.Group>
         )}
+        <h5>OR</h5>
         <Form.Group className="mb-2" style={{ width: '95%' }}>
           <Form.Label>Pick an audio file</Form.Label>
           <Form.Control onChange={handleFileChange} type="file" />
@@ -173,6 +193,31 @@ export default function SidePanel({
               </Button>
             </ButtonGroup>
           </Form.Group>
+          <Form.Label>Level Style</Form.Label>
+          <Form.Group className="mb-2">
+            <ButtonGroup>
+              <Button
+                onClick={handleBarStyleClick}
+                variant={
+                  exportStyle.levelStyle === ExportLevelStyle.Bar
+                    ? 'primary'
+                    : 'outline-primary'
+                }
+              >
+                <FontAwesomeIcon icon={faChartBar} /> Bar
+              </Button>
+              <Button
+                onClick={handleLineStyleClick}
+                variant={
+                  exportStyle.levelStyle === ExportLevelStyle.Line
+                    ? 'primary'
+                    : 'outline-primary'
+                }
+              >
+                <FontAwesomeIcon icon={faChartLine} /> Line
+              </Button>
+            </ButtonGroup>
+          </Form.Group>
           <Row>
             <Col md={6} sm={12}>
               <Form.Group>
@@ -182,8 +227,7 @@ export default function SidePanel({
                   onClick={toggleShowBgColor}
                   ref={bgRef}
                   style={{
-                    backgroundColor: bgColor,
-                    margin: 'auto'
+                    backgroundColor: bgColor
                   }}
                 />
                 <Overlay
@@ -216,8 +260,7 @@ export default function SidePanel({
                   onClick={toggleShowFgColor}
                   ref={fgRef}
                   style={{
-                    backgroundColor: fgColor,
-                    margin: 'auto'
+                    backgroundColor: fgColor
                   }}
                 />
                 <Overlay

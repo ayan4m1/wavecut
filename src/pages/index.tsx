@@ -191,18 +191,30 @@ export const Component = () => {
   const handleRssLoadClick = useCallback((url: string) => {
     setRssUrl(url);
   }, []);
-  const setBgColor = useCallback((color: string) => {
-    setExportStyle((prev) => ({
-      ...prev,
-      colors: { ...prev.colors, bg: color }
-    }));
-  }, []);
-  const setFgColor = useCallback((color: string) => {
-    setExportStyle((prev) => ({
-      ...prev,
-      colors: { ...prev.colors, fg: color }
-    }));
-  }, []);
+  const setBgColor = useCallback(
+    (color: string) =>
+      setExportStyle((prev) => ({
+        ...prev,
+        colors: { ...prev.colors, bg: color }
+      })),
+    []
+  );
+  const setFgColor = useCallback(
+    (color: string) =>
+      setExportStyle((prev) => ({
+        ...prev,
+        colors: { ...prev.colors, fg: color }
+      })),
+    []
+  );
+  const handleLevelStyleChange = useCallback(
+    (levelStyle: ExportLevelStyle) =>
+      setExportStyle((prev) => ({
+        ...prev,
+        levelStyle
+      })),
+    []
+  );
   const handleZoomChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) =>
       wavesurfer.current?.zoom(Number(e.target.value)),
@@ -280,6 +292,7 @@ export const Component = () => {
       <SidePanel
         bgColor={exportStyle.colors.bg}
         exportSize={exportSize}
+        exportStyle={exportStyle}
         fgColor={exportStyle.colors.fg}
         hasAudio={Boolean(audioRegion)}
         isExporting={isExporting}
@@ -287,6 +300,7 @@ export const Component = () => {
         onBgColorChange={setBgColor}
         onExportClick={handleExportClick}
         onFgColorChange={setFgColor}
+        onLevelStyleChange={handleLevelStyleChange}
         onPlayClick={handlePlayClick}
         onResetClick={handleResetClick}
         onRssLoadClick={handleRssLoadClick}
