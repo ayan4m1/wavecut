@@ -52,65 +52,61 @@ export function createApp(config: AppConfig = loadConfig()): Express {
     return url;
   }
 
-  app.get(
-    '/api/proxy',
-    rateLimit({ windowMs: 60_000, limit: 10 }),
-    async (req, res) => {
-      const abort = new AbortController();
+  app.get('/api/proxy', rateLimit(listen.rateLimiter), async (req, res) => {
+    const abort = new AbortController();
 
-      req.on('close', () => abort.abort()); // stop downloading if the browser goes away
+    req.on('close', () => abort.abort()); // stop downloading if the browser goes away
 
-      try {
-        const timer = setTimeout(() => abort.abort(), 15_000); // time limit for headers only
-        let url = await assertPublicUrl(String(req.query.url));
-        let upstream;
+    try {
+      const timer = setTimeout(() => abort.abort(), 15_000); // time limit for headers only
+      let url = await assertPublicUrl(String(req.query.url));
+      let upstream;
 
-        for (let hop = 0; hop < 5; hop++) {
-          upstream = await fetch(url, {
-            redirect: 'manual',
-            signal: abort.signal
-          });
+      for (let hop = 0; hop < 5; hop++) {
+        upstream = await fetch(url, {
+          redirect: 'manual',
+          signal: abort.signal
+        });
 
-          const next = upstream.headers.get('location');
+        const next = upstream.headers.get('location');
 
-          if (upstream.status < 300 || upstream.status >= 400 || !next) {
-            break;
-          }
-
-          url = await assertPublicUrl(new URL(next, url).href); // re-check each redirect
-        }
-        clearTimeout(timer);
-
-        if (!upstream) {
-          return;
+        if (upstream.status < 300 || upstream.status >= 400 || !next) {
+          break;
         }
 
-        const type = upstream.headers.get('content-type') ?? '';
-        const length = Number(upstream.headers.get('content-length') ?? 0);
-        if (!upstream.ok || !upstream.body) {
-          return res.status(502).send('Upstream error');
-        }
-        if (!ALLOWED_TYPES.test(type)) {
-          return res.status(415).send('Unsupported content type');
-        }
-        if (length > MAX_BYTES) {
-          return res.status(413).send('File too large');
-        }
+        url = await assertPublicUrl(new URL(next, url).href); // re-check each redirect
+      }
+      clearTimeout(timer);
 
-        res.set('content-type', type);
-        if (length) {
-          res.set('content-length', String(length));
-        }
-        Readable.fromWeb(upstream.body)
-          .on('error', () => res.destroy())
-          .pipe(res);
-      } catch (e) {
-        if (!res.headersSent) {
-          res.status(400).send(e instanceof Error ? e.message : 'Bad request');
-        }
+      if (!upstream) {
+        return;
+      }
+
+      const type = upstream.headers.get('content-type') ?? '';
+      const length = Number(upstream.headers.get('content-length') ?? 0);
+      if (!upstream.ok || !upstream.body) {
+        return res.status(502).send('Upstream error');
+      }
+      if (!ALLOWED_TYPES.test(type)) {
+        return res.status(415).send('Unsupported content type');
+      }
+      if (length > MAX_BYTES) {
+        return res.status(413).send('File too large');
+      }
+
+      res.set('content-type', type);
+      if (length) {
+        res.set('content-length', String(length));
+      }
+      Readable.fromWeb(upstream.body)
+        .on('error', () => res.destroy())
+        .pipe(res);
+    } catch (e) {
+      if (!res.headersSent) {
+        res.status(400).send(e instanceof Error ? e.message : 'Bad request');
       }
     }
-  );
+  });
 
   return app;
 }
