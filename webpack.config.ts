@@ -51,6 +51,10 @@ const config: Configuration = {
   devServer: {
     open: true,
     historyApiFallback: true,
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp'
+    },
     proxy: [
       {
         context: ['/api'],

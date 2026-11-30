@@ -1,5 +1,7 @@
 import { Row } from 'react-bootstrap';
 import WaveSurfer from 'wavesurfer.js';
+import { FFmpeg } from '@ffmpeg/ffmpeg';
+import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import ZoomPlugin from 'wavesurfer.js/dist/plugins/zoom.js';
 import { ChangeEvent, useCallback, useEffect, useRef, useState } from 'react';
 import RegionsPlugin, { Region } from 'wavesurfer.js/dist/plugins/regions.js';
@@ -8,6 +10,7 @@ import Viewer from '../components/Viewer';
 import SidePanel from '../components/SidePanel';
 import useKeyEvents from '../hooks/useKeyEvents';
 import useWebAudio from '../hooks/useWebAudio';
+import useRssFeed from '../hooks/useRssFeed';
 import {
   AudioSelection,
   ExportLevelStyle,
@@ -15,10 +18,7 @@ import {
   ExportStyle,
   RssEpisode
 } from '../types';
-import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile, toBlobURL } from '@ffmpeg/util';
 import { pickMimeType } from '../utils';
-import useRssFeed from '../hooks/useRssFeed';
 
 const MAX_ZOOM = 500; // px per second
 const MIN_LENGTH = 5; // seconds
@@ -58,7 +58,7 @@ export const Component = () => {
   } = useWebAudio(audioFile, audioSelection, canvasRef);
   const loadFfmpeg = async () => {
     const baseURL =
-      'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+      'https://cdn.jsdelivr.net/npm/@ffmpeg/core-mt@0.12.10/dist/umd';
     const ffmpeg = ffmpegRef.current;
 
     await ffmpeg.load({
@@ -66,6 +66,10 @@ export const Component = () => {
       wasmURL: await toBlobURL(
         `${baseURL}/ffmpeg-core.wasm`,
         'application/wasm'
+      ),
+      workerURL: await toBlobURL(
+        `${baseURL}/ffmpeg-core.worker.js`,
+        'text/javascript'
       )
     });
   };
@@ -107,7 +111,6 @@ export const Component = () => {
             1
           );
 
-          console.dir(progress);
           setEncodeProgress(progress);
         });
 
