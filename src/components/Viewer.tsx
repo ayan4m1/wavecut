@@ -32,6 +32,42 @@ interface IProps {
   onZoomChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
+// Renders one frame of the bar visualizer from the analyser's current frequency data.
+// `data` is a reusable buffer of length analyser.frequencyBinCount; `edges` holds BAR_COUNT + 1 bin boundaries.
+function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  analyser: AnalyserNode,
+  data: Uint8Array<ArrayBuffer>,
+  edges: number[],
+  bgColor: string,
+  fgColor: string
+) {
+  // Draw at the export resolution (set via the width/height attributes); CSS scales the display.
+  const { width, height } = ctx.canvas;
+  const binCount = data.length;
+
+  analyser.getByteFrequencyData(data);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = fgColor;
+
+  ctx.beginPath();
+  const slot = width / BAR_COUNT;
+  const barWidth = Math.max(1, slot - BAR_GAP);
+  for (let i = 0; i < BAR_COUNT; i++) {
+    const start = edges[i];
+    const end = Math.max(start + 1, edges[i + 1]);
+    let peak = 0;
+    for (let j = start; j < end && j < binCount; j++) {
+      peak = Math.max(peak, data[j]);
+    }
+    const barHeight = (peak / 255) * height;
+    ctx.roundRect(i * slot, height - barHeight, barWidth - 2, barHeight, 4);
+  }
+  ctx.fill();
+}
+
 export default function Viewer({
   bgColor,
   encodeProgress,
@@ -55,8 +91,6 @@ export default function Viewer({
       return;
     }
 
-    const clear = () => ctx.clearRect(0, 0, canvas.width, canvas.height);
-
     // Only touch the analyser while playing; getAnalyzer lazily creates the AudioContext.
     // When stopped, leave the last drawn frame on the canvas.
     if (!isPlaying) {
@@ -75,35 +109,12 @@ export default function Viewer({
     });
     let frame = 0;
 
-    const draw = () => {
-      // Draw at the export resolution (set via the width/height attributes); CSS scales the display.
-      const { width, height } = canvas;
-
-      analyser.getByteFrequencyData(data);
-      clear();
-      ctx.fillStyle = bgColor;
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = fgColor;
-
-      ctx.beginPath();
-      const slot = width / BAR_COUNT;
-      const barWidth = Math.max(1, slot - BAR_GAP);
-      for (let i = 0; i < BAR_COUNT; i++) {
-        const start = edges[i];
-        const end = Math.max(start + 1, edges[i + 1]);
-        let peak = 0;
-        for (let j = start; j < end && j < binCount; j++) {
-          peak = Math.max(peak, data[j]);
-        }
-        const barHeight = (peak / 255) * height;
-        ctx.roundRect(i * slot, height - barHeight, barWidth - 2, barHeight, 4);
-      }
-      ctx.fill();
+    const loop = () => {
+      drawFrame(ctx, analyser, data, edges, bgColor, fgColor);
       onFrame?.();
-
-      frame = requestAnimationFrame(draw);
+      frame = requestAnimationFrame(loop);
     };
-    frame = requestAnimationFrame(draw);
+    frame = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(frame);
