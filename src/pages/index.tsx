@@ -135,6 +135,8 @@ export const Component = () => {
           '-pix_fmt', 'yuv420p',
           '-r', '30', // constant 30 fps (see below)
           '-g', '60', // a keyframe every 2 s, which helps seeking and platform processing
+          // x264's threaded paths trap in core-mt ("indirect call signature mismatch")
+          '-x264-params', 'threads=1:lookahead-threads=1',
 
           // Audio: AAC stereo
           '-c:a', 'aac',
