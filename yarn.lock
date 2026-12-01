@@ -10363,12 +10363,20 @@ __metadata:
     ts-node: "npm:^10.9.2"
     typescript: "npm:^6"
     typescript-eslint: "npm:^8.74.0"
+    waveform-data: "npm:^4.5.2"
     wavesurfer.js: "npm:^8.1.1"
     webpack: "npm:^5.113.0"
     webpack-cli: "npm:^7.3.1"
     webpack-dev-server: "npm:^6.1.0"
   languageName: unknown
   linkType: soft
+
+"waveform-data@npm:^4.5.2":
+  version: 4.5.2
+  resolution: "waveform-data@npm:4.5.2"
+  checksum: 10c0/2b24179fe07942e73f7c16d246009df5a3acb183cc75fe91fc3745952c8d9a8657986a78c6b79be4f4c3485b583cba0606a3818c768cf852cc0dd1caae2646ed
+  languageName: node
+  linkType: hard
 
 "wavesurfer.js@npm:^8.1.1":
   version: 8.1.1

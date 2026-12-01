@@ -1,8 +1,4 @@
-export type Episode = {
-  content: Blob;
-  title: string;
-  artworkUrl: string;
-};
+import { Region } from 'wavesurfer.js/dist/plugins/regions.js';
 
 export type AudioSelection = {
   start: number;
@@ -24,11 +20,6 @@ export type ExportStyle = {
   text?: {
     outline: boolean;
   };
-};
-
-export type ExportState = {
-  status: 'init' | 'process' | 'done';
-  progress: number;
 };
 
 export enum ExportSize {
@@ -68,4 +59,13 @@ export interface ClipPlayer {
   isDecoding: boolean;
   isPlaying: boolean;
   error: Error | null;
+}
+
+export interface AudioEditContext {
+  audioFile?: Blob;
+  audioRegion?: Region;
+  audioSelection?: AudioSelection;
+  isDecoding: boolean;
+  isEncoding: boolean;
+  isExporting: boolean;
 }

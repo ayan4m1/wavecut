@@ -17,14 +17,6 @@ import {
   Overlay,
   Row
 } from 'react-bootstrap';
-
-import {
-  AudioSelection,
-  ExportLevelStyle,
-  ExportSize,
-  ExportStyle,
-  RssEpisode
-} from '../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faChartBar,
@@ -37,14 +29,20 @@ import {
   faSquare,
   faUpload
 } from '@fortawesome/free-solid-svg-icons';
+
+import {
+  AudioSelection,
+  ExportLevelStyle,
+  ExportSize,
+  ExportStyle,
+  RssEpisode
+} from '../types';
 import { formatSeconds } from '../utils';
 
 interface IProps {
   audioSelection?: AudioSelection;
-  bgColor: string;
   exportSize: ExportSize;
   exportStyle: ExportStyle;
-  fgColor: string;
   isExporting: boolean;
   isFetching: boolean;
   onAudioUpload: (audioFile: Blob) => void;
@@ -62,10 +60,8 @@ interface IProps {
 
 export default function SidePanel({
   audioSelection,
-  bgColor,
   exportSize,
   exportStyle,
-  fgColor,
   isExporting,
   isFetching,
   onAudioUpload,
@@ -264,7 +260,7 @@ export default function SidePanel({
                   onMouseDown={toggleShowBgColor}
                   ref={bgRef}
                   style={{
-                    backgroundColor: bgColor
+                    backgroundColor: exportStyle.colors.bg
                   }}
                 />
                 <Overlay
@@ -283,7 +279,7 @@ export default function SidePanel({
                       style={{ ...style, zIndex: 1000 }}
                     >
                       <SketchPicker
-                        color={bgColor}
+                        color={exportStyle.colors.bg}
                         onChange={handleBgColorChange}
                         presetColors={[]}
                       />
@@ -300,7 +296,7 @@ export default function SidePanel({
                   onMouseDown={toggleShowFgColor}
                   ref={fgRef}
                   style={{
-                    backgroundColor: fgColor
+                    backgroundColor: exportStyle.colors.fg
                   }}
                 />
                 <Overlay
@@ -319,7 +315,7 @@ export default function SidePanel({
                       style={{ ...style, zIndex: 1000 }}
                     >
                       <SketchPicker
-                        color={fgColor}
+                        color={exportStyle.colors.fg}
                         onChange={handleFgColorChange}
                         presetColors={[]}
                       />

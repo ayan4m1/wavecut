@@ -19,6 +19,7 @@ import {
   RssEpisode
 } from '../types';
 import { pickMimeType } from '../utils';
+import { computePeaks } from '../utils/peaks';
 
 const MAX_ZOOM = 500; // px per second
 const MIN_LENGTH = 5; // seconds
@@ -31,7 +32,7 @@ export const Component = () => {
   const [isFetching, setIsFetching] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isEncoding, setIsEncoding] = useState(false);
-  const [isDecoding, setIsDecoding] = useState(false);
+  const [peaksLoadedFor, setPeaksLoadedFor] = useState<AudioBuffer>();
   const [rssUrl, setRssUrl] = useState<string>();
   const [encodeProgress, setEncodeProgress] = useState<number>();
   const [audioFile, setAudioFile] = useState<Blob>();
@@ -54,8 +55,11 @@ export const Component = () => {
     getAnalyser,
     getRecorder,
     requestFrame,
+    fullBuffer,
+    isDecoding,
     isPlaying
   } = useWebAudio(audioFile, audioSelection, canvasRef);
+  const isComputingPeaks = !!fullBuffer && peaksLoadedFor !== fullBuffer;
   const loadFfmpeg = async () => {
     const baseURL =
       'https://cdn.jsdelivr.net/npm/@ffmpeg/core-mt@0.12.10/dist/umd';
@@ -73,11 +77,8 @@ export const Component = () => {
       )
     });
   };
-  const handleAudioUpload = useCallback(async (audioFile: Blob) => {
-    setIsDecoding(true);
+  const handleAudioUpload = useCallback((audioFile: Blob) => {
     setAudioFile(audioFile);
-    await wavesurfer.current?.loadBlob(audioFile);
-    setIsDecoding(false);
   }, []);
   const handleExportClick = useCallback(async () => {
     if (isExporting) {
@@ -212,10 +213,7 @@ export const Component = () => {
       const blob = new Blob([buffer], { type: 'audio/mp3' });
 
       setIsFetching(false);
-      setIsDecoding(true);
       setAudioFile(blob);
-      await wavesurfer.current?.loadBlob(blob);
-      setIsDecoding(false);
     } catch {
       // todo: show an error state for this
     }
@@ -297,6 +295,36 @@ export const Component = () => {
     return () => wavesurfer.current?.destroy();
   }, [wavesurfer]);
 
+  // Hand wavesurfer precomputed peaks so it skips its own (duplicate) decode.
+  useEffect(() => {
+    if (!audioFile || !fullBuffer) {
+      return;
+    }
+
+    let cancelled = false;
+
+    computePeaks(fullBuffer, MAX_ZOOM)
+      .then((peaks) => {
+        if (!cancelled) {
+          return wavesurfer.current?.loadBlob(
+            audioFile,
+            peaks,
+            fullBuffer.duration
+          );
+        }
+      })
+      .catch(() => {
+        // todo: show an error state for this
+      })
+      .finally(() => {
+        if (!cancelled) setPeaksLoadedFor(fullBuffer);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [audioFile, fullBuffer]);
+
   useKeyEvents(wavesurfer, audioRegion, setAudioSelection);
 
   return (
@@ -308,7 +336,7 @@ export const Component = () => {
         exportSize={exportSize}
         fgColor={exportStyle.colors.fg}
         getAnalyzer={getAnalyser}
-        isDecoding={isDecoding}
+        isDecoding={isDecoding || isComputingPeaks}
         isEncoding={isEncoding}
         isPlaying={isPlaying}
         maxZoom={MAX_ZOOM}
@@ -320,10 +348,8 @@ export const Component = () => {
       />
       <SidePanel
         audioSelection={audioSelection}
-        bgColor={exportStyle.colors.bg}
         exportSize={exportSize}
         exportStyle={exportStyle}
-        fgColor={exportStyle.colors.fg}
         isExporting={isExporting}
         isFetching={isFetching}
         onAudioUpload={handleAudioUpload}

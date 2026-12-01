@@ -167,7 +167,7 @@ export default function useWebAudio(
   const current = blob && decodeResult?.blob === blob ? decodeResult : null;
   const fullBuffer = current?.buffer ?? null;
   const error = current?.error ?? null;
-  const isDecoding = blob !== null && current === null;
+  const isDecoding = blob !== undefined && current === null;
   const duration = fullBuffer?.duration ?? 0;
 
   const selStart = selection?.start;
@@ -302,6 +302,7 @@ export default function useWebAudio(
     getAnalyser,
     getRecorder,
     requestFrame,
+    fullBuffer,
     clipBuffer,
     duration,
     isDecoding,
