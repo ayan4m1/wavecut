@@ -95,7 +95,9 @@ export function createApp(config: AppConfig = loadConfig()): Express {
       }
 
       res.set('content-type', type);
-      if (length) {
+      // fetch() transparently decompresses, so an encoded upstream's length doesn't match the body we send
+      const encoding = upstream.headers.get('content-encoding');
+      if (length && (!encoding || encoding === 'identity')) {
         res.set('content-length', String(length));
       }
       Readable.fromWeb(upstream.body)
