@@ -30,55 +30,40 @@ import {
   faUpload
 } from '@fortawesome/free-solid-svg-icons';
 
-import {
-  AudioSelection,
-  ExportLevelStyle,
-  ExportSize,
-  ExportStyle,
-  RssEpisode
-} from '../types';
+import useRssFeed from '../hooks/useRssFeed';
 import { formatSeconds } from '../utils';
+import { ExportLevelStyle, ExportSize } from '../types';
+import useExportSettings from '../hooks/useExportSettings';
+import useAudioEdit from '../hooks/useAudioEdit';
 
-interface IProps {
-  audioSelection?: AudioSelection;
-  exportSize: ExportSize;
-  exportStyle: ExportStyle;
-  isExporting: boolean;
-  isFetching: boolean;
-  onAudioUpload: (audioFile: Blob) => void;
-  onBgColorChange: (color: string) => void;
-  onExportClick: () => void;
-  onFgColorChange: (color: string) => void;
-  onLevelStyleChange: (levelStyle: ExportLevelStyle) => void;
-  onPlayClick: () => void;
-  onResetClick: () => void;
-  onRssFetchClick: (episode: RssEpisode) => void;
-  onRssLoadClick: (url: string) => void;
-  onSizeChange: (size: ExportSize) => void;
-  rssEpisodes?: RssEpisode[];
-}
-
-export default function SidePanel({
-  audioSelection,
-  exportSize,
-  exportStyle,
-  isExporting,
-  isFetching,
-  onAudioUpload,
-  onBgColorChange,
-  onExportClick,
-  onFgColorChange,
-  onLevelStyleChange,
-  onPlayClick,
-  onResetClick,
-  onRssFetchClick,
-  onRssLoadClick,
-  onSizeChange,
-  rssEpisodes
-}: IProps) {
+export default function SidePanel() {
+  const {
+    audioSelection,
+    isExporting,
+    clearRegion,
+    exportClip,
+    playRegion,
+    setAudioFile
+  } = useAudioEdit();
+  const {
+    exportSize,
+    exportStyle,
+    setBgColor,
+    setExportSize,
+    setFgColor,
+    setLevelStyle
+  } = useExportSettings();
   const bgRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<HTMLDivElement>(null);
   const [rssUrl, setRssUrl] = useState<string>();
+  const [loadedRssUrl, setLoadedRssUrl] = useState<string>();
+  const {
+    episodes: rssEpisodes,
+    loadError: rssLoadError,
+    fetchError: rssFetchError,
+    fetchEpisode,
+    isFetching
+  } = useRssFeed(loadedRssUrl);
   const [rssEpisodeUrl, setRssEpisodeUrl] = useState<string>();
   const rssEpisode = useMemo(
     () =>
@@ -107,25 +92,25 @@ export default function SidePanel({
         return;
       }
 
-      onAudioUpload(new Blob([await file.arrayBuffer()], { type: file.type }));
+      setAudioFile(new Blob([await file.arrayBuffer()], { type: file.type }));
     },
-    [onAudioUpload]
+    [setAudioFile]
   );
   const handleBgColorChange = useCallback(
-    (color: ColorState) => onBgColorChange(color.hex),
-    [onBgColorChange]
+    (color: ColorState) => setBgColor(color.hex),
+    [setBgColor]
   );
   const handleFgColorChange = useCallback(
-    (color: ColorState) => onFgColorChange(color.hex),
-    [onFgColorChange]
+    (color: ColorState) => setFgColor(color.hex),
+    [setFgColor]
   );
   const handleBarStyleClick = useCallback(
-    () => onLevelStyleChange(ExportLevelStyle.Bar),
-    [onLevelStyleChange]
+    () => setLevelStyle(ExportLevelStyle.Bar),
+    [setLevelStyle]
   );
   const handleLineStyleClick = useCallback(
-    () => onLevelStyleChange(ExportLevelStyle.Line),
-    [onLevelStyleChange]
+    () => setLevelStyle(ExportLevelStyle.Line),
+    [setLevelStyle]
   );
   const handleRssUrlChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => setRssUrl(e.target.value),
@@ -133,18 +118,24 @@ export default function SidePanel({
   );
   const handleRssUrlClick = useCallback(() => {
     if (rssUrl) {
-      onRssLoadClick(rssUrl);
+      setLoadedRssUrl(rssUrl);
     }
-  }, [rssUrl, onRssLoadClick]);
+  }, [rssUrl]);
   const handleRssFeedChange = useCallback(
     (e: ChangeEvent<HTMLSelectElement>) => setRssEpisodeUrl(e.target.value),
     []
   );
-  const handleRssFetchClick = useCallback(() => {
-    if (rssEpisode) {
-      onRssFetchClick(rssEpisode);
+  const handleRssFetchClick = useCallback(async () => {
+    if (!rssEpisode) {
+      return;
     }
-  }, [rssEpisode, onRssFetchClick]);
+
+    const blob = await fetchEpisode(rssEpisode);
+
+    if (blob) {
+      setAudioFile(blob);
+    }
+  }, [rssEpisode, fetchEpisode, setAudioFile]);
   const toggleShowBgColor = useCallback(
     () => setShowBgColor((prev) => !prev),
     []
@@ -163,7 +154,11 @@ export default function SidePanel({
           <Form.Label>Enter a podcast (RSS feed) URL</Form.Label>
           <InputGroup>
             <Form.Control onChange={handleRssUrlChange} type="text" />
-            <Button disabled={isFetching} onClick={handleRssUrlClick}>
+            <Button
+              disabled={isFetching}
+              onClick={handleRssUrlClick}
+              variant={rssLoadError ? 'danger' : 'primary'}
+            >
               Load
             </Button>
           </InputGroup>
@@ -179,7 +174,11 @@ export default function SidePanel({
                   </option>
                 ))}
               </Form.Select>
-              <Button disabled={isFetching} onClick={handleRssFetchClick}>
+              <Button
+                disabled={isFetching}
+                onClick={handleRssFetchClick}
+                variant={rssFetchError ? 'danger' : 'primary'}
+              >
                 {isFetching && <FontAwesomeIcon icon={faSpinner} spin />} Fetch
               </Button>
             </InputGroup>
@@ -195,7 +194,7 @@ export default function SidePanel({
           <Form.Group className="mb-2">
             <ButtonGroup>
               <Button
-                onClick={() => onSizeChange(ExportSize.Square)}
+                onClick={() => setExportSize(ExportSize.Square)}
                 variant={
                   exportSize === ExportSize.Square
                     ? 'primary'
@@ -205,7 +204,7 @@ export default function SidePanel({
                 <FontAwesomeIcon icon={faSquare} /> Square
               </Button>
               <Button
-                onClick={() => onSizeChange(ExportSize.Horizontal)}
+                onClick={() => setExportSize(ExportSize.Horizontal)}
                 variant={
                   exportSize === ExportSize.Horizontal
                     ? 'primary'
@@ -215,7 +214,7 @@ export default function SidePanel({
                 <FontAwesomeIcon icon={faGripHorizontal} /> Wide
               </Button>
               <Button
-                onClick={() => onSizeChange(ExportSize.Vertical)}
+                onClick={() => setExportSize(ExportSize.Vertical)}
                 variant={
                   exportSize === ExportSize.Vertical
                     ? 'primary'
@@ -339,19 +338,19 @@ export default function SidePanel({
                   {formatSeconds(audioSelection?.end ?? 0)}
                 </Card.Text>
                 <ButtonGroup>
-                  <Button disabled={isExporting} onClick={onPlayClick}>
+                  <Button disabled={isExporting} onClick={playRegion}>
                     <FontAwesomeIcon icon={faPlay} /> Play
                   </Button>
                   <Button
                     disabled={isExporting}
-                    onClick={onResetClick}
+                    onClick={clearRegion}
                     variant="danger"
                   >
                     <FontAwesomeIcon icon={faDeleteLeft} /> Clear
                   </Button>
                   <Button
                     disabled={isExporting}
-                    onClick={onExportClick}
+                    onClick={exportClip}
                     variant="success"
                   >
                     <FontAwesomeIcon icon={faUpload} /> Export

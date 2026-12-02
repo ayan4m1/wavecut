@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RssEpisode } from '../types';
 
 const itunesNamespace = 'http://www.itunes.com/dtds/podcast-1.0.dtd';
@@ -21,13 +21,42 @@ function getItunesImage(parent: Element): string | undefined {
 export default function useRssFeed(url?: string) {
   const parserRef = useRef<DOMParser>(new DOMParser());
   const [episodes, setEpisodes] = useState<RssEpisode[]>([]);
-  const [error, setError] = useState<Error>();
+  const [loadError, setLoadError] = useState<Error>();
+  const [fetchError, setFetchError] = useState<Error>();
+  const [isFetching, setIsFetching] = useState(false);
+  const fetchEpisode = useCallback(
+    async (episode: RssEpisode): Promise<Blob | undefined> => {
+      setFetchError(undefined);
+      setIsFetching(true);
+
+      try {
+        const res = await fetch(
+          `/api/proxy?url=${encodeURIComponent(episode.url)}`
+        );
+
+        if (res.status !== 200) {
+          throw new Error(`Got HTTP ${res.status} - ${res.statusText}`);
+        }
+
+        return new Blob([await res.arrayBuffer()], { type: 'audio/mp3' });
+      } catch (error) {
+        if (error instanceof Error) {
+          setFetchError(error);
+        }
+      } finally {
+        setIsFetching(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     async function fetchData() {
       if (!url) {
         return;
       }
+
+      setLoadError(undefined);
 
       try {
         const res = await fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
@@ -78,7 +107,7 @@ export default function useRssFeed(url?: string) {
         setEpisodes(results);
       } catch (error) {
         if (error instanceof Error) {
-          setError(error);
+          setLoadError(error);
         }
       }
     }
@@ -88,6 +117,9 @@ export default function useRssFeed(url?: string) {
 
   return {
     episodes,
-    error
+    loadError,
+    fetchError,
+    fetchEpisode,
+    isFetching
   };
 }

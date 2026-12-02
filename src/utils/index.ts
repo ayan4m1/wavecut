@@ -2,6 +2,8 @@ import { ExportSize } from '../types';
 
 const pad = (value: number) => value.toString().padStart(2, '0');
 
+export const MAX_ZOOM = 500; // px per second
+
 export const VIDEO_SIZES = {
   [ExportSize.Square]: [1080, 1080],
   [ExportSize.Horizontal]: [1920, 1080],

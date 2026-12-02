@@ -1,4 +1,4 @@
-import { Region } from 'wavesurfer.js/dist/plugins/regions.js';
+import { RefObject } from 'react';
 
 export type AudioSelection = {
   start: number;
@@ -62,10 +62,33 @@ export interface ClipPlayer {
 }
 
 export interface AudioEditContext {
-  audioFile?: Blob;
-  audioRegion?: Region;
   audioSelection?: AudioSelection;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
   isDecoding: boolean;
   isEncoding: boolean;
   isExporting: boolean;
+  isPlaying: boolean;
+  clearRegion: () => void;
+  exportClip: () => Promise<void>;
+  getAnalyser: () => AnalyserNode;
+  playRegion: () => void;
+  requestFrame: () => void;
+  setAudioFile: (audioFile: Blob) => void;
+}
+
+// Values that change many times per second; kept apart so only the Viewer re-renders.
+export interface EditorViewContext {
+  encodeProgress?: number;
+  minZoom?: number;
+  zoom: number;
+  zoomTo: (pxPerSec: number) => void;
+}
+
+export interface ExportSettingsContext {
+  exportSize: ExportSize;
+  exportStyle: ExportStyle;
+  setBgColor: (color: string) => void;
+  setExportSize: (size: ExportSize) => void;
+  setFgColor: (color: string) => void;
+  setLevelStyle: (levelStyle: ExportLevelStyle) => void;
 }

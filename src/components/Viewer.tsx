@@ -1,8 +1,11 @@
-import { ChangeEvent, RefObject, useEffect } from 'react';
+import { ChangeEvent, useCallback, useEffect } from 'react';
 import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
-import { VIDEO_SIZES } from '../utils';
-import { ExportLevelStyle, ExportSize } from '../types';
+import { MAX_ZOOM, VIDEO_SIZES } from '../utils';
+import { ExportLevelStyle } from '../types';
+import useExportSettings from '../hooks/useExportSettings';
+import useAudioEdit from '../hooks/useAudioEdit';
+import useEditorView from '../hooks/useEditorView';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faMagnifyingGlass,
@@ -15,24 +18,6 @@ const LINE_WIDTH = 4; // px
 // Log-spaced band edges; most lossy audio is low-passed around 16 kHz, so going to Nyquist leaves empty bars.
 const MIN_FREQ = 40; // Hz
 const MAX_FREQ = 16000; // Hz
-
-interface IProps {
-  bgColor: string;
-  encodeProgress?: number;
-  exportSize: ExportSize;
-  fgColor: string;
-  getAnalyzer: () => AnalyserNode;
-  isDecoding: boolean;
-  isEncoding: boolean;
-  isPlaying: boolean;
-  levelStyle: ExportLevelStyle;
-  maxZoom: number;
-  minZoom?: number;
-  ref: RefObject<HTMLCanvasElement | null>;
-  zoom: number;
-  onFrame?: () => void;
-  onZoomChange: (e: ChangeEvent<HTMLInputElement>) => void;
-}
 
 // Renders one frame of the visualizer from the analyser's current frequency data.
 // `data` is a reusable buffer of length analyser.frequencyBinCount; `edges` holds BAR_COUNT + 1 bin boundaries.
@@ -104,37 +89,42 @@ function drawFrame(
   }
 }
 
-export default function Viewer({
-  bgColor,
-  encodeProgress,
-  exportSize,
-  fgColor,
-  getAnalyzer,
-  isDecoding,
-  isEncoding,
-  isPlaying,
-  levelStyle,
-  maxZoom,
-  minZoom,
-  ref,
-  zoom,
-  onFrame,
-  onZoomChange
-}: IProps) {
+export default function Viewer() {
+  const {
+    canvasRef,
+    getAnalyser,
+    isDecoding,
+    isEncoding,
+    isPlaying,
+    requestFrame
+  } = useAudioEdit();
+  const { encodeProgress, minZoom, zoom, zoomTo } = useEditorView();
+  const {
+    exportSize,
+    exportStyle: {
+      colors: { bg: bgColor, fg: fgColor },
+      levelStyle
+    }
+  } = useExportSettings();
+  const handleZoomChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => zoomTo(Number(e.target.value)),
+    [zoomTo]
+  );
+
   useEffect(() => {
-    const canvas = ref.current;
+    const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) {
       return;
     }
 
-    // Only touch the analyser while playing; getAnalyzer lazily creates the AudioContext.
+    // Only touch the analyser while playing; getAnalyser lazily creates the AudioContext.
     // When stopped, leave the last drawn frame on the canvas.
     if (!isPlaying) {
       return;
     }
 
-    const analyser = getAnalyzer();
+    const analyser = getAnalyser();
     const binCount = analyser.frequencyBinCount;
     const data = new Uint8Array(binCount);
     const nyquist = analyser.context.sampleRate / 2;
@@ -148,7 +138,7 @@ export default function Viewer({
 
     const loop = () => {
       drawFrame(ctx, analyser, data, edges, bgColor, fgColor, levelStyle);
-      onFrame?.();
+      requestFrame();
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -156,7 +146,15 @@ export default function Viewer({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [isPlaying, getAnalyzer, onFrame, ref, bgColor, fgColor, levelStyle]);
+  }, [
+    isPlaying,
+    getAnalyser,
+    requestFrame,
+    canvasRef,
+    bgColor,
+    fgColor,
+    levelStyle
+  ]);
 
   return (
     <Col className="wc-editor d-flex align-items-center" xs={9}>
@@ -176,9 +174,9 @@ export default function Viewer({
                 <FontAwesomeIcon className="pe-2" icon={faMagnifyingGlass} />
                 <Form.Range
                   className="my-2"
-                  max={maxZoom}
+                  max={MAX_ZOOM}
                   min={minZoom}
-                  onChange={onZoomChange}
+                  onChange={handleZoomChange}
                   step={1}
                   value={zoom}
                 />
@@ -187,7 +185,7 @@ export default function Viewer({
             <canvas
               className="wc-editor-visualizer w-100 my-2 p-4"
               height={VIDEO_SIZES[exportSize][1]}
-              ref={ref}
+              ref={canvasRef}
               width={VIDEO_SIZES[exportSize][0]}
             />
             {isEncoding && (
