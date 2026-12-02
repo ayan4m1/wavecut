@@ -31,8 +31,7 @@ export function createApp(config: AppConfig = loadConfig()): Express {
 
   app.use(
     rateLimit({
-      windowMs: listen.rateLimiter.windowMs,
-      limit: listen.rateLimiter.limit,
+      ...listen.rateLimiter,
       standardHeaders: 'draft-8',
       legacyHeaders: false
     })
