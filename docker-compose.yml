@@ -11,6 +11,8 @@ services:
     build:
       context: .
       dockerfile: proxy/Dockerfile
+    env_file:
+      - .env
     environment:
       - NODE_ENV=production
     expose:
