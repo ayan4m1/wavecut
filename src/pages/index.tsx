@@ -59,7 +59,7 @@ export const Component = () => {
     isDecoding,
     isPlaying
   } = useWebAudio(audioFile, audioSelection, canvasRef);
-  const isComputingPeaks = !!fullBuffer && peaksLoadedFor !== fullBuffer;
+  const isComputingPeaks = Boolean(fullBuffer) && peaksLoadedFor !== fullBuffer;
   const loadFfmpeg = async () => {
     const baseURL =
       'https://cdn.jsdelivr.net/npm/@ffmpeg/core-mt@0.12.10/dist/umd';
