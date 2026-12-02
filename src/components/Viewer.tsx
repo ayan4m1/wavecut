@@ -2,7 +2,7 @@ import { ChangeEvent, RefObject, useEffect } from 'react';
 import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
 import { VIDEO_SIZES } from '../utils';
-import { ExportSize } from '../types';
+import { ExportLevelStyle, ExportSize } from '../types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faMagnifyingGlass,
@@ -11,6 +11,7 @@ import {
 
 const BAR_GAP = 1; // px
 const BAR_COUNT = 64;
+const LINE_WIDTH = 4; // px
 // Log-spaced band edges; most lossy audio is low-passed around 16 kHz, so going to Nyquist leaves empty bars.
 const MIN_FREQ = 40; // Hz
 const MAX_FREQ = 16000; // Hz
@@ -24,6 +25,7 @@ interface IProps {
   isDecoding: boolean;
   isEncoding: boolean;
   isPlaying: boolean;
+  levelStyle: ExportLevelStyle;
   maxZoom: number;
   minZoom?: number;
   ref: RefObject<HTMLCanvasElement | null>;
@@ -32,7 +34,7 @@ interface IProps {
   onZoomChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
-// Renders one frame of the bar visualizer from the analyser's current frequency data.
+// Renders one frame of the visualizer from the analyser's current frequency data.
 // `data` is a reusable buffer of length analyser.frequencyBinCount; `edges` holds BAR_COUNT + 1 bin boundaries.
 function drawFrame(
   ctx: CanvasRenderingContext2D,
@@ -40,7 +42,8 @@ function drawFrame(
   data: Uint8Array<ArrayBuffer>,
   edges: number[],
   bgColor: string,
-  fgColor: string
+  fgColor: string,
+  levelStyle: ExportLevelStyle
 ) {
   // Draw at the export resolution (set via the width/height attributes); CSS scales the display.
   const { width, height } = ctx.canvas;
@@ -50,11 +53,9 @@ function drawFrame(
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = fgColor;
 
-  ctx.beginPath();
   const slot = width / BAR_COUNT;
-  const barWidth = Math.max(1, slot - BAR_GAP);
+  const levels = new Array<number>(BAR_COUNT);
   for (let i = 0; i < BAR_COUNT; i++) {
     const start = edges[i];
     const end = Math.max(start + 1, edges[i + 1]);
@@ -62,10 +63,45 @@ function drawFrame(
     for (let j = start; j < end && j < binCount; j++) {
       peak = Math.max(peak, data[j]);
     }
-    const barHeight = (peak / 255) * height;
-    ctx.roundRect(i * slot, height - barHeight, barWidth - 2, barHeight, 4);
+    levels[i] = (peak / 255) * height;
   }
-  ctx.fill();
+
+  ctx.beginPath();
+  if (levelStyle === ExportLevelStyle.Line) {
+    // Keep the stroke fully on-canvas at silence and at full scale.
+    const half = LINE_WIDTH / 2;
+    const points = levels.map((level, i) => ({
+      x: i * slot + slot / 2,
+      y: Math.min(height - half, Math.max(half, height - level))
+    }));
+
+    // Smooth by curving through each point toward the midpoint of the next segment.
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length - 1; i++) {
+      const next = points[i + 1];
+      ctx.quadraticCurveTo(
+        points[i].x,
+        points[i].y,
+        (points[i].x + next.x) / 2,
+        (points[i].y + next.y) / 2
+      );
+    }
+    const last = points[points.length - 1];
+    ctx.lineTo(last.x, last.y);
+
+    ctx.strokeStyle = fgColor;
+    ctx.lineWidth = LINE_WIDTH;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  } else {
+    const barWidth = Math.max(1, slot - BAR_GAP);
+    for (let i = 0; i < BAR_COUNT; i++) {
+      ctx.roundRect(i * slot, height - levels[i], barWidth - 2, levels[i], 4);
+    }
+    ctx.fillStyle = fgColor;
+    ctx.fill();
+  }
 }
 
 export default function Viewer({
@@ -77,6 +113,7 @@ export default function Viewer({
   isDecoding,
   isEncoding,
   isPlaying,
+  levelStyle,
   maxZoom,
   minZoom,
   ref,
@@ -110,7 +147,7 @@ export default function Viewer({
     let frame = 0;
 
     const loop = () => {
-      drawFrame(ctx, analyser, data, edges, bgColor, fgColor);
+      drawFrame(ctx, analyser, data, edges, bgColor, fgColor, levelStyle);
       onFrame?.();
       frame = requestAnimationFrame(loop);
     };
@@ -119,7 +156,7 @@ export default function Viewer({
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [isPlaying, getAnalyzer, onFrame, ref, bgColor, fgColor]);
+  }, [isPlaying, getAnalyzer, onFrame, ref, bgColor, fgColor, levelStyle]);
 
   return (
     <Col className="wc-editor d-flex align-items-center" xs={9}>

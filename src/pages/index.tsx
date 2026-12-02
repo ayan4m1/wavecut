@@ -339,6 +339,7 @@ export const Component = () => {
         isDecoding={isDecoding || isComputingPeaks}
         isEncoding={isEncoding}
         isPlaying={isPlaying}
+        levelStyle={exportStyle.levelStyle}
         maxZoom={MAX_ZOOM}
         minZoom={minZoom}
         onFrame={requestFrame}
