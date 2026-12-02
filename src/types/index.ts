@@ -17,6 +17,7 @@ export type ExportStyle = {
     text?: string;
   };
   levelStyle: ExportLevelStyle;
+  size: ExportSize;
   text?: {
     outline: boolean;
   };
@@ -85,7 +86,6 @@ export interface EditorViewContext {
 }
 
 export interface ExportSettingsContext {
-  exportSize: ExportSize;
   exportStyle: ExportStyle;
   setBgColor: (color: string) => void;
   setExportSize: (size: ExportSize) => void;

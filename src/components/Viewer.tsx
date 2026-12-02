@@ -100,10 +100,10 @@ export default function Viewer() {
   } = useAudioEdit();
   const { encodeProgress, minZoom, zoom, zoomTo } = useEditorView();
   const {
-    exportSize,
     exportStyle: {
       colors: { bg: bgColor, fg: fgColor },
-      levelStyle
+      levelStyle,
+      size
     }
   } = useExportSettings();
   const handleZoomChange = useCallback(
@@ -184,9 +184,9 @@ export default function Viewer() {
             )}
             <canvas
               className="wc-editor-visualizer w-100 my-2 p-4"
-              height={VIDEO_SIZES[exportSize][1]}
+              height={VIDEO_SIZES[size][1]}
               ref={canvasRef}
-              width={VIDEO_SIZES[exportSize][0]}
+              width={VIDEO_SIZES[size][0]}
             />
             {isEncoding && (
               <ProgressBar animated max={1} min={0} now={encodeProgress} />

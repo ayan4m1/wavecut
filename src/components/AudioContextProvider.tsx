@@ -18,13 +18,13 @@ import { ExportLevelStyle, ExportSize, ExportStyle } from '../types';
 export default function AudioContextProvider({ children }: PropsWithChildren) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [audioFile, setAudioFile] = useState<Blob>();
-  const [exportSize, setExportSize] = useState<ExportSize>(ExportSize.Square);
   const [exportStyle, setExportStyle] = useState<ExportStyle>({
     colors: {
       bg: '#000000',
       fg: '#ff00ff'
     },
-    levelStyle: ExportLevelStyle.Bar
+    levelStyle: ExportLevelStyle.Bar,
+    size: ExportSize.Square
   });
   const {
     wavesurfer,
@@ -76,6 +76,14 @@ export default function AudioContextProvider({ children }: PropsWithChildren) {
       })),
     []
   );
+  const setExportSize = useCallback(
+    (size: ExportSize) =>
+      setExportStyle((prev) => ({
+        ...prev,
+        size
+      })),
+    []
+  );
   const audioEditValue = useMemo(
     () => ({
       audioSelection,
@@ -111,14 +119,13 @@ export default function AudioContextProvider({ children }: PropsWithChildren) {
   );
   const exportSettingsValue = useMemo(
     () => ({
-      exportSize,
       exportStyle,
       setBgColor,
       setExportSize,
       setFgColor,
       setLevelStyle
     }),
-    [exportSize, exportStyle, setBgColor, setFgColor, setLevelStyle]
+    [exportStyle, setBgColor, setExportSize, setFgColor, setLevelStyle]
   );
 
   return (

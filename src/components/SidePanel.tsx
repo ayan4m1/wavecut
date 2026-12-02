@@ -45,14 +45,8 @@ export default function SidePanel() {
     playRegion,
     setAudioFile
   } = useAudioEdit();
-  const {
-    exportSize,
-    exportStyle,
-    setBgColor,
-    setExportSize,
-    setFgColor,
-    setLevelStyle
-  } = useExportSettings();
+  const { exportStyle, setBgColor, setExportSize, setFgColor, setLevelStyle } =
+    useExportSettings();
   const bgRef = useRef<HTMLDivElement>(null);
   const fgRef = useRef<HTMLDivElement>(null);
   const [rssUrl, setRssUrl] = useState<string>();
@@ -196,7 +190,7 @@ export default function SidePanel() {
               <Button
                 onClick={() => setExportSize(ExportSize.Square)}
                 variant={
-                  exportSize === ExportSize.Square
+                  exportStyle.size === ExportSize.Square
                     ? 'primary'
                     : 'outline-primary'
                 }
@@ -206,7 +200,7 @@ export default function SidePanel() {
               <Button
                 onClick={() => setExportSize(ExportSize.Horizontal)}
                 variant={
-                  exportSize === ExportSize.Horizontal
+                  exportStyle.size === ExportSize.Horizontal
                     ? 'primary'
                     : 'outline-primary'
                 }
@@ -216,7 +210,7 @@ export default function SidePanel() {
               <Button
                 onClick={() => setExportSize(ExportSize.Vertical)}
                 variant={
-                  exportSize === ExportSize.Vertical
+                  exportStyle.size === ExportSize.Vertical
                     ? 'primary'
                     : 'outline-primary'
                 }
