@@ -21,7 +21,7 @@ export default function AudioContextProvider({ children }: PropsWithChildren) {
   const [exportSize, setExportSize] = useState<ExportSize>(ExportSize.Square);
   const [exportStyle, setExportStyle] = useState<ExportStyle>({
     colors: {
-      bg: '#00000000',
+      bg: '#000000',
       fg: '#ff00ff'
     },
     levelStyle: ExportLevelStyle.Bar
