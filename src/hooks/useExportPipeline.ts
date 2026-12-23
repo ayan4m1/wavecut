@@ -8,6 +8,7 @@ import { pickMimeType } from '../utils';
 
 interface Options {
   audioSelection?: AudioSelection;
+  exportName: string;
   getRecorder: () => MediaRecorder;
   playClip: () => Promise<void>;
   wavesurfer: RefObject<WaveSurfer | null>;
@@ -15,6 +16,7 @@ interface Options {
 
 export default function useExportPipeline({
   audioSelection,
+  exportName,
   getRecorder,
   playClip,
   wavesurfer
@@ -127,7 +129,7 @@ export default function useExportPipeline({
       const url = URL.createObjectURL(blob);
       const aTag = document.createElement('a');
       aTag.href = url;
-      aTag.download = `test.mp4`;
+      aTag.download = `${exportName}.mp4`;
 
       document.body.appendChild(aTag);
       aTag.click();
@@ -148,7 +150,14 @@ export default function useExportPipeline({
     recorder.start();
     await playClip();
     recorder.stop();
-  }, [playClip, getRecorder, isExporting, audioSelection, wavesurfer]);
+  }, [
+    exportName,
+    playClip,
+    getRecorder,
+    isExporting,
+    audioSelection,
+    wavesurfer
+  ]);
 
   return { exportClip, isExporting, isEncoding, encodeProgress };
 }

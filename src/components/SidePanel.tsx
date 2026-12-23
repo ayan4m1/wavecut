@@ -15,6 +15,7 @@ import {
   Form,
   InputGroup,
   Overlay,
+  ProgressBar,
   Row
 } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -35,16 +36,25 @@ import { formatSeconds } from '../utils';
 import { ExportLevelStyle, ExportSize } from '../types';
 import useExportSettings from '../hooks/useExportSettings';
 import useAudioEdit from '../hooks/useAudioEdit';
+import useEditorView from '../hooks/useEditorView';
+import CaptionsTextarea from './CaptionsTextarea';
 
 export default function SidePanel() {
   const {
     audioSelection,
+    captionsEnabled,
+    captionsError,
     isExporting,
+    isTranscribing,
+    transcript,
     clearRegion,
     exportClip,
     playRegion,
-    setAudioFile
+    setAudioFile,
+    setCaptionsEnabled,
+    setTranscript
   } = useAudioEdit();
+  const { whisperProgress, whisperStatus } = useEditorView();
   const { exportStyle, setBgColor, setExportSize, setFgColor, setLevelStyle } =
     useExportSettings();
   const bgRef = useRef<HTMLDivElement>(null);
@@ -86,7 +96,10 @@ export default function SidePanel() {
         return;
       }
 
-      setAudioFile(new Blob([await file.arrayBuffer()], { type: file.type }));
+      setAudioFile(
+        new Blob([await file.arrayBuffer()], { type: file.type }),
+        file.name.replace(/\.[^.]+$/, '')
+      );
     },
     [setAudioFile]
   );
@@ -127,7 +140,10 @@ export default function SidePanel() {
     const blob = await fetchEpisode(rssEpisode);
 
     if (blob) {
-      setAudioFile(blob);
+      setAudioFile(
+        blob,
+        [rssEpisode.podcastTitle, rssEpisode.title].filter(Boolean).join('-')
+      );
     }
   }, [rssEpisode, fetchEpisode, setAudioFile]);
   const toggleShowBgColor = useCallback(
@@ -137,6 +153,10 @@ export default function SidePanel() {
   const toggleShowFgColor = useCallback(
     () => setShowFgColor((prev) => !prev),
     []
+  );
+  const handleCaptionsChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => setCaptionsEnabled(e.target.checked),
+    [setCaptionsEnabled]
   );
   const hideBgColor = useCallback(() => setShowBgColor(false), []);
   const hideFgColor = useCallback(() => setShowFgColor(false), []);
@@ -318,6 +338,45 @@ export default function SidePanel() {
               </Form.Group>
             </Col>
           </Row>
+          <Form.Group className="mb-2 pe-2">
+            <div className="d-flex align-items-center gap-2">
+              <Form.Check
+                checked={captionsEnabled}
+                id="wc-captions"
+                label="Captions"
+                onChange={handleCaptionsChange}
+                type="checkbox"
+              />
+              {captionsEnabled && isTranscribing && (
+                <FontAwesomeIcon
+                  aria-label="Transcribing"
+                  icon={faSpinner}
+                  spin
+                />
+              )}
+            </div>
+            {whisperStatus === 'loading' && (
+              <ProgressBar
+                animated
+                className="wc-side-panel-model-progress my-1"
+                label="Loading speech model"
+                max={1}
+                min={0}
+                now={whisperProgress ?? 0}
+                visuallyHidden
+              />
+            )}
+            {captionsEnabled && captionsError && (
+              <Form.Text className="text-danger">{captionsError}</Form.Text>
+            )}
+            {captionsEnabled && audioSelection && transcript !== undefined && (
+              <CaptionsTextarea
+                disabled={isTranscribing}
+                setTranscript={setTranscript}
+                transcript={transcript}
+              />
+            )}
+          </Form.Group>
           {audioSelection && (
             <Form.Group className="pe-2">
               <Card body>

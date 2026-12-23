@@ -45,6 +45,10 @@ body {
   border-radius: 12px;
   height: 100vh;
   border: 4px solid #2f4b83;
+
+  &-model-progress {
+    height: 6px;
+  }
 }
 
 .wc-color-swatch {

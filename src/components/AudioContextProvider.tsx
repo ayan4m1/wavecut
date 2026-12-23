@@ -10,6 +10,8 @@ import useWebAudio from '../hooks/useWebAudio';
 import useWaveSurfer from '../hooks/useWaveSurfer';
 import useWaveformPeaks from '../hooks/useWaveformPeaks';
 import useExportPipeline from '../hooks/useExportPipeline';
+import useWhisper from '../hooks/useWhisper';
+import useCaptions from '../hooks/useCaptions';
 import { AudioEditContext } from '../hooks/useAudioEdit';
 import { EditorViewContext } from '../hooks/useEditorView';
 import { ExportSettingsContext } from '../hooks/useExportSettings';
@@ -17,7 +19,9 @@ import { ExportLevelStyle, ExportSize, ExportStyle } from '../types';
 
 export default function AudioContextProvider({ children }: PropsWithChildren) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [audioFile, setAudioFile] = useState<Blob>();
+  const [audioFile, setAudioFileState] = useState<Blob>();
+  const [exportName, setExportName] = useState('clip');
+  const [captionsEnabled, setCaptionsEnabled] = useState(false);
   const [exportStyle, setExportStyle] = useState<ExportStyle>({
     colors: {
       bg: '#000000',
@@ -39,15 +43,35 @@ export default function AudioContextProvider({ children }: PropsWithChildren) {
     playClip,
     stopClip,
     getAnalyser,
+    getElapsed,
     getRecorder,
     requestFrame,
     fullBuffer,
+    clipBuffer,
     isDecoding,
     isPlaying
   } = useWebAudio(audioFile, audioSelection, canvasRef);
   const isComputingPeaks = useWaveformPeaks(wavesurfer, audioFile, fullBuffer);
   const { exportClip, isExporting, isEncoding, encodeProgress } =
-    useExportPipeline({ audioSelection, getRecorder, playClip, wavesurfer });
+    useExportPipeline({
+      audioSelection,
+      exportName,
+      getRecorder,
+      playClip,
+      wavesurfer
+    });
+  const {
+    progress: whisperProgress,
+    status: whisperStatus,
+    transcribe
+  } = useWhisper(captionsEnabled);
+  const {
+    captionWords,
+    error: captionsError,
+    isTranscribing,
+    setTranscript,
+    transcript
+  } = useCaptions({ clipBuffer, enabled: captionsEnabled, transcribe });
   const playRegion = useCallback(() => {
     stopClip();
     audioRegion?.play(true);
@@ -84,38 +108,67 @@ export default function AudioContextProvider({ children }: PropsWithChildren) {
       })),
     []
   );
+  const setAudioFile = useCallback((file: Blob, name: string) => {
+    setAudioFileState(file);
+    setExportName(name);
+  }, []);
   const audioEditValue = useMemo(
     () => ({
       audioSelection,
       canvasRef,
+      captionWords,
+      captionsEnabled,
+      captionsError,
+      exportName,
       isDecoding: isDecoding || isComputingPeaks,
       isEncoding,
       isExporting,
       isPlaying,
+      isTranscribing,
+      transcript,
       clearRegion,
       exportClip,
       getAnalyser,
+      getElapsed,
       playRegion,
       requestFrame,
-      setAudioFile
+      setAudioFile,
+      setCaptionsEnabled,
+      setTranscript
     }),
     [
       audioSelection,
+      captionWords,
+      captionsEnabled,
+      captionsError,
+      exportName,
       isDecoding,
       isComputingPeaks,
       isEncoding,
       isExporting,
       isPlaying,
+      isTranscribing,
+      transcript,
       clearRegion,
       exportClip,
       getAnalyser,
+      getElapsed,
       playRegion,
-      requestFrame
+      requestFrame,
+      setAudioFile,
+      setTranscript
     ]
   );
   const editorViewValue = useMemo(
-    () => ({ encodeProgress, minZoom, zoom, zoomTo }),
-    [encodeProgress, minZoom, zoom, zoomTo]
+    () => ({
+      encodeProgress,
+      minZoom,
+      whisperProgress,
+      whisperStatus,
+      zoom,
+      zoomTo
+    }),
+    [encodeProgress, minZoom, whisperProgress, whisperStatus, zoom, zoomTo]
   );
   const exportSettingsValue = useMemo(
     () => ({

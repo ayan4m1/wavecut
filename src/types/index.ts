@@ -1,5 +1,10 @@
 import { RefObject } from 'react';
 
+export type AudioSource = {
+  blob: Blob;
+  name: string;
+};
+
 export type AudioSelection = {
   start: number;
   end: number;
@@ -37,6 +42,37 @@ export type RssEpisode = {
   pubDate?: Date;
 };
 
+export type WhisperDevice = 'webgpu' | 'wasm';
+
+// Times are in seconds from the start of the transcribed clip.
+export type CaptionWord = {
+  text: string;
+  start: number;
+  end: number;
+};
+
+export type Transcription = {
+  text: string;
+  words: CaptionWord[];
+};
+
+export type WhisperWorkerRequest =
+  | { type: 'load' }
+  // 16 kHz mono PCM
+  | { type: 'transcribe'; id: number; audio: Float32Array<ArrayBuffer> };
+
+export type WhisperWorkerResponse =
+  | { type: 'loading'; device: WhisperDevice }
+  | { type: 'progress'; loaded: number; total: number }
+  | { type: 'ready' }
+  | { type: 'error'; message: string }
+  | ({ type: 'result'; id: number } & Transcription)
+  // a newer transcribe request arrived before this one started
+  | { type: 'skipped'; id: number }
+  | { type: 'transcribe-error'; id: number; message: string };
+
+export type WhisperStatus = 'idle' | 'loading' | 'ready' | 'error';
+
 export interface ClipPlayerOptions {
   /** Fade-in length in seconds (default 0.4) */
   fadeIn?: number;
@@ -65,21 +101,33 @@ export interface ClipPlayer {
 export interface AudioEditContext {
   audioSelection?: AudioSelection;
   canvasRef: RefObject<HTMLCanvasElement | null>;
+  captionWords?: CaptionWord[];
+  captionsEnabled: boolean;
+  captionsError?: string;
+  exportName: string;
   isDecoding: boolean;
   isEncoding: boolean;
   isExporting: boolean;
   isPlaying: boolean;
+  isTranscribing: boolean;
+  transcript?: string;
   clearRegion: () => void;
   exportClip: () => Promise<void>;
   getAnalyser: () => AnalyserNode;
+  /** Seconds since the current playback started (0 when stopped). */
+  getElapsed: () => number;
   playRegion: () => void;
   requestFrame: () => void;
-  setAudioFile: (audioFile: Blob) => void;
+  setAudioFile: (file: Blob, name: string) => void;
+  setCaptionsEnabled: (enabled: boolean) => void;
+  setTranscript: (transcript: string) => void;
 }
 
 // Values that change many times per second; kept apart so only the Viewer re-renders.
 export interface EditorViewContext {
   encodeProgress?: number;
+  whisperProgress?: number;
+  whisperStatus: WhisperStatus;
   minZoom?: number;
   zoom: number;
   zoomTo: (pxPerSec: number) => void;

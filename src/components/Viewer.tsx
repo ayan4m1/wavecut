@@ -2,6 +2,7 @@ import { ChangeEvent, useCallback, useEffect } from 'react';
 import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
 
 import { MAX_ZOOM, VIDEO_SIZES } from '../utils';
+import { CaptionCue, layoutCaptions } from '../utils/captions';
 import { ExportLevelStyle } from '../types';
 import useExportSettings from '../hooks/useExportSettings';
 import useAudioEdit from '../hooks/useAudioEdit';
@@ -18,6 +19,23 @@ const LINE_WIDTH = 4; // px
 // Log-spaced band edges; most lossy audio is low-passed around 16 kHz, so going to Nyquist leaves empty bars.
 const MIN_FREQ = 40; // Hz
 const MAX_FREQ = 16000; // Hz
+// Caption metrics, as fractions of the canvas's shorter side.
+const CAPTION_FONT_SCALE = 0.06;
+const CAPTION_OUTLINE_SCALE = 0.006;
+const CAPTION_LINE_HEIGHT = 1.25; // x font size
+const CAPTION_MAX_WIDTH = 0.9; // x canvas width
+// Words not yet spoken are drawn faded so the caption tracks the speech.
+const UPCOMING_WORD_ALPHA = 0.45;
+
+function captionFontSize(ctx: CanvasRenderingContext2D) {
+  return Math.round(
+    Math.min(ctx.canvas.width, ctx.canvas.height) * CAPTION_FONT_SCALE
+  );
+}
+
+function captionFont(fontSize: number) {
+  return `700 ${fontSize}px system-ui, sans-serif`;
+}
 
 // Renders one frame of the visualizer from the analyser's current frequency data.
 // `data` is a reusable buffer of length analyser.frequencyBinCount; `edges` holds BAR_COUNT + 1 bin boundaries.
@@ -89,10 +107,58 @@ function drawFrame(
   }
 }
 
+// Draws whichever caption is showing at `elapsed` seconds into the clip, centred near the top
+// where the levels are least likely to reach. The outline uses the background colour so the
+// text stays legible where it overlaps the levels.
+function drawCaptions(
+  ctx: CanvasRenderingContext2D,
+  cues: CaptionCue[],
+  elapsed: number,
+  bgColor: string,
+  fgColor: string
+) {
+  const cue = cues.find(({ start, end }) => elapsed >= start && elapsed < end);
+  if (!cue) {
+    return;
+  }
+
+  const { width } = ctx.canvas;
+  const fontSize = captionFontSize(ctx);
+  const lineHeight = fontSize * CAPTION_LINE_HEIGHT;
+
+  ctx.save();
+  ctx.font = captionFont(fontSize);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth =
+    Math.min(width, ctx.canvas.height) * CAPTION_OUTLINE_SCALE * 2;
+  ctx.strokeStyle = bgColor;
+  ctx.fillStyle = fgColor;
+
+  cue.lines.forEach((line, i) => {
+    const left = (width - line.width) / 2;
+    const y = fontSize + i * lineHeight;
+
+    line.words.forEach((word, j) => {
+      const x = left + line.offsets[j];
+
+      ctx.globalAlpha = elapsed >= word.start ? 1 : UPCOMING_WORD_ALPHA;
+      // Stroke first so the outline only extends outward from the glyphs.
+      ctx.strokeText(word.text, x, y);
+      ctx.fillText(word.text, x, y);
+    });
+  });
+  ctx.restore();
+}
+
 export default function Viewer() {
   const {
     canvasRef,
+    captionWords,
+    captionsEnabled,
     getAnalyser,
+    getElapsed,
     isDecoding,
     isEncoding,
     isPlaying,
@@ -134,10 +200,23 @@ export default function Viewer() {
       const freq = MIN_FREQ * (MAX_FREQ / MIN_FREQ) ** (b / BAR_COUNT);
       return Math.min(binCount - 1, Math.round((freq / nyquist) * binCount));
     });
+    let cues: CaptionCue[] = [];
+
+    if (captionsEnabled && captionWords) {
+      ctx.font = captionFont(captionFontSize(ctx));
+      cues = layoutCaptions(
+        ctx,
+        captionWords,
+        ctx.canvas.width * CAPTION_MAX_WIDTH
+      );
+    }
+
     let frame = 0;
 
     const loop = () => {
       drawFrame(ctx, analyser, data, edges, bgColor, fgColor, levelStyle);
+      // The audio clock, not rAF time, so captions stay locked to what's being recorded.
+      drawCaptions(ctx, cues, getElapsed(), bgColor, fgColor);
       requestFrame();
       frame = requestAnimationFrame(loop);
     };
@@ -149,15 +228,21 @@ export default function Viewer() {
   }, [
     isPlaying,
     getAnalyser,
+    getElapsed,
     requestFrame,
     canvasRef,
+    captionsEnabled,
+    captionWords,
     bgColor,
     fgColor,
     levelStyle
   ]);
 
   return (
-    <Col className="wc-editor d-flex align-items-center" xs={9}>
+    <Col
+      className="wc-editor d-flex align-items-center position-relative"
+      xs={9}
+    >
       <div className="w-100 p-2 text-center position-relative">
         {isDecoding && (
           <div className="position-absolute top-50 start-50 translate-middle">
