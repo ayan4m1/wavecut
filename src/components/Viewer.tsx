@@ -1,5 +1,10 @@
 import { ChangeEvent, useCallback, useEffect } from 'react';
 import { Col, Form, ProgressBar, Row } from 'react-bootstrap';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faMagnifyingGlass,
+  faSpinner
+} from '@fortawesome/free-solid-svg-icons';
 
 import { MAX_ZOOM, VIDEO_SIZES } from '../utils';
 import { CaptionCue, layoutCaptions } from '../utils/captions';
@@ -7,11 +12,6 @@ import { ExportLevelStyle } from '../types';
 import useExportSettings from '../hooks/useExportSettings';
 import useAudioEdit from '../hooks/useAudioEdit';
 import useEditorView from '../hooks/useEditorView';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faMagnifyingGlass,
-  faSpinner
-} from '@fortawesome/free-solid-svg-icons';
 
 const BAR_GAP = 1; // px
 const BAR_COUNT = 64;

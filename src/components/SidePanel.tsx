@@ -32,12 +32,12 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 
 import useRssFeed from '../hooks/useRssFeed';
-import { formatSeconds } from '../utils';
-import { ExportLevelStyle, ExportSize } from '../types';
 import useExportSettings from '../hooks/useExportSettings';
 import useAudioEdit from '../hooks/useAudioEdit';
 import useEditorView from '../hooks/useEditorView';
 import CaptionsTextarea from './CaptionsTextarea';
+import { ExportLevelStyle, ExportSize } from '../types';
+import { formatSeconds } from '../utils';
 
 export default function SidePanel() {
   const {
